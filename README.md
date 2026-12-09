@@ -1,26 +1,49 @@
 # MD Blocks
 
-A Notion-style block editor for Markdown files in VS Code. While the extension is installed, every
-`.md` file opens in it (the title bar's "Open as Text" button opens the plain text editor).
+MD Blocks is a Notion-style block editor for Markdown files in VS Code (1.90+). While it is installed, every `.md` and `.markdown` file opens in it. Click **Open as Text** in the editor title bar to switch to the normal text editor, and click **Open in MD Blocks** to come back.
 
-- **The file stays standard Markdown.** Each block keeps its source exactly; editing one block changes
-  only its lines. Opening a file never changes it.
-- **Viewer-only details** (column widths, row heights, table height, block colours) are kept in a
-  local database in VS Code's global storage, never in the file. A file is recognised by its path,
-  then by its inode (moved outside VS Code), then by its content.
+Editing is not WYSIWYG. Click a block to see and edit its raw Markdown, then leave the block to see it rendered again. Undo, redo, save, and the unsaved marker are all VS Code's own.
 
-## Using it
+## Your files stay plain Markdown
 
-- Click a block to edit it (its raw Markdown). `Esc` selects the block; arrows move between blocks.
-- `/` opens the block menu. Shortcuts at the start of a line: `# `, `## `, `### `, `- `, `1. `, `[] `, `> `, ```` ``` ````, `---`.
-- `Enter` splits, `Backspace` at the start turns a block into text or joins it with the one above.
-- Blocks: drag `⋮⋮` to move, click it (or right-click the block) for the menu: turn into, colour,
-  duplicate, move, delete. `Alt+↑/↓` or `Ctrl+Shift+↑/↓` move the block; `Ctrl+D` duplicates.
-- Tables: click a cell / a title (whole column) / a row number (whole row); double-click, `Enter`,
-  `F2` or just typing edits; `Tab` and `Enter` move on like Excel. Drag the edges of titles and row
-  numbers to size columns and rows, the bar under a long table to make it taller (double-click
-  resets). Right-click a title, a row number, a cell or the corner for VS Code's own menus. Pasting
-  cells from Excel or Sheets fills (and grows) the table.
+Opening a file never changes it. Editing one block changes only that block's lines, leaving the rest of the file untouched. Front matter, raw HTML, footnotes, and link definitions stay as they are and appear as source blocks.
+
+Viewer-only data (column widths, row heights, table height, and block colours) lives on your computer in a local database inside VS Code's global storage, never in the file. Other people who open the file see plain Markdown and do not get those local settings. MD Blocks finds a file again by its path, then by its inode (if moved outside VS Code), and then by its content.
+
+## Blocks
+
+Click a block to edit its Markdown, or type `/` to open the block menu. Drag `⋮⋮` to move a block, and click `⋮⋮` or right-click the block for its menu (turn into, colour, duplicate, move, delete).
+
+| Action | Shortcut |
+| --- | --- |
+| Select the block | `Esc` |
+| Move between blocks | Arrow keys |
+| Open the block menu | `/` |
+| Start-of-line shortcuts | `# `, `## `, `### `, `- `, `1. `, `[] `, `> `, ```` ``` ````, `---` |
+| Split a block | `Enter` |
+| Turn block into text or join with the one above (at the start) | `Backspace` |
+| Move the block | `Alt+↑/↓` or `Ctrl+Shift+↑/↓` |
+| Duplicate the block | `Ctrl+D` |
+
+## Tables
+
+Click any cell, column title, or row number to work with a table. Right-clicking a title, a row number, a cell, or the table corner opens a native VS Code context menu.
+
+| Action | How |
+| --- | --- |
+| Select a cell, column, or row | Click a cell, a title (whole column), or a row number (whole row) |
+| Edit a cell | Double-click, press `Enter` or `F2`, or just type |
+| Move on (like Excel) | `Tab` and `Enter` |
+| Size columns, rows, or a long table | Drag the edges of titles and row numbers to size columns and rows, or drag the bar under a long table to make it taller (double-click resets) |
+| Fill and grow the table | Paste cells from Excel or Sheets |
+
+## Settings
+
+`mdBlocks.pageWidth` sets the page width in pixels. The default is `900`, and `0` uses the full width.
+
+## Status
+
+MD Blocks is early (`0.1.x`). You can find the source code at [https://github.com/tahameg/md-blocks](https://github.com/tahameg/md-blocks).
 
 ## Development
 
@@ -33,12 +56,8 @@ npm run dev            # the webview in a browser: http://localhost:5178/dev/
 npm run package        # md-blocks.vsix
 ```
 
-F5 in this folder opens a VS Code window with the extension loaded. Native menus are defined in
-`menus.json`; edit that, not the generated parts of `package.json`.
+Press `F5` in this folder to open a VS Code window with the extension loaded. Native menus live in `menus.json`. Edit `menus.json`, not the generated parts of `package.json`.
 
 ## Releases
 
-Every push to `master` runs `.github/workflows/release.yml`: tests, then the next version (the last
-`v*` tag's patch + 1, or `package.json`'s version when you raise it there for a minor / major), then
-the VS Code Marketplace (secret `VSCE_PAT`), Open VSX (secret `OVSX_PAT`) and a GitHub release with
-the `.vsix`. A store whose token isn't set is skipped with a warning.
+Every push to `master` runs `.github/workflows/release.yml`. It runs the tests and computes the next version: the last `v*` tag's patch + 1, or `package.json`'s version when you raise it there for a minor or major release. It then publishes to the VS Code Marketplace (secret `VSCE_PAT`), Open VSX (secret `OVSX_PAT`), and a GitHub release with the `.vsix`. If a store's token is not set, the workflow skips it with a warning.
