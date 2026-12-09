@@ -19,6 +19,7 @@ interface Instance {
   view?: View;
   unbind: (() => void)[];
   code: HTMLTextAreaElement;
+  addBtn?: HTMLElement;
 }
 
 const DEFAULT_HEIGHT = 340;
@@ -140,7 +141,8 @@ export function buildDiagram(b: Block, body: HTMLElement): void {
   wrap.classList.toggle('show-code', codeMode.has(b.id));
 
   if (!codeMode.has(b.id)) {
-    tool('add', 'Add a node (flowchart)', () => inst.view?.addNode());
+    const add = tool('add', 'Add an item', () => addItem(inst));
+    inst.addBtn = add;
     const connect = tool('git-compare', 'Connect: drag from one node to another (or hold Alt and drag)', () => {
       const next = inst.view?.currentTool === 'connect' ? 'select' : 'connect';
       inst.view?.setTool(next);
@@ -190,7 +192,57 @@ async function mount(id: string, inst: Instance, canvas: HTMLElement, status: HT
       commit(true);
     }),
     view.on('toolChange', (t) => connect.classList.toggle('active', t === 'connect')),
+    editor.on('change', () => updateAdd(inst)),
   );
+  updateAdd(inst);
+}
+
+// ---- adding items ------------------------------------------------------------------------------
+
+type Op = Parameters<Editor['dispatch']>[0];
+
+/** What "+" adds to this kind of diagram (null: nothing it can add). */
+function addOp(editor: Editor): { op: Op; what: string } | null {
+  const r = editor.result;
+  if (r.flowchart) return { op: { type: 'addNode', shape: 'rect', label: 'New node' }, what: 'a node' };
+  if (r.sequence) return { op: { type: 'seq.addParticipant', name: 'New' }, what: 'a participant' };
+  if (r.state) return { op: { type: 'st.addState', label: 'New state' }, what: 'a state' };
+  if (r.classGraph) return { op: { type: 'cl.addClass', name: 'NewClass' }, what: 'a class' };
+  if (r.er) return { op: { type: 'er.addEntity', name: 'NEW_ENTITY' }, what: 'an entity' };
+  if (r.pie) return { op: { type: 'pie.addSlice', label: 'New', value: 10 }, what: 'a slice' };
+  if (r.gantt) return { op: { type: 'gantt.addTask', name: 'New task' }, what: 'a task' };
+  if (r.lineItems) return { op: { type: 'li.addItem', text: 'New item' }, what: 'an item' };
+  return null;
+}
+
+function updateAdd(inst: Instance): void {
+  if (!inst.addBtn || !inst.editor) return;
+  const a = addOp(inst.editor);
+  inst.addBtn.classList.toggle('disabled', !a);
+  inst.addBtn.title = a ? `Add ${a.what}` : `Adding items is not supported for this kind of diagram (use the Mermaid tab)`;
+}
+
+/** "+": adds the diagram's kind of item, brings it into view and opens its label for typing. */
+function addItem(inst: Instance): void {
+  const { editor, view } = inst;
+  if (!editor || !view) return;
+  const a = addOp(editor);
+  if (!a) return;
+  let created: string | undefined;
+  try {
+    created = editor.dispatch(a.op, 'canvas')?.created?.[0];
+  } catch (e) {
+    console.error('[md-blocks] add item failed', e);
+    return;
+  }
+  // The canvas opens the label editor of this entity after its next render (what its own
+  // addNode does for flowcharts; Visimer 1.2.0 has no public API for other kinds).
+  if (created) (view as unknown as { pendingEditEntity: string | null }).pendingEditEntity = created;
+  // On that render, show the whole diagram first: the new item may be outside the view.
+  const off = view.on('render', ({ ok }) => {
+    off();
+    if (ok) view.fitView();
+  });
 }
 
 /** The Mermaid tab: a plain textarea, live into the block (and the canvas when it shows). */

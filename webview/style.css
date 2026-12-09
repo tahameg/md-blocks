@@ -948,3 +948,7 @@ table.mdt {
 .dg-vresize:hover::after {
   background: var(--accent);
 }
+.dg-tools .g-btn.disabled {
+  opacity: 0.35;
+  cursor: default;
+}
