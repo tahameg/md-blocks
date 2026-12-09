@@ -4,7 +4,7 @@
   "description": "A Notion-style block editor for Markdown files. The file stays standard Markdown; viewer-only details live in a local database.",
   "version": "0.1.0",
   "publisher": "tahameg",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -818,7 +818,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "dev": "node scripts/build.mjs && node scripts/serve.mjs",
-    "package": "npm run build && vsce package --no-dependencies --skip-license -o md-blocks.vsix",
+    "package": "npm run build && vsce package --no-dependencies -o md-blocks.vsix",
     "test:vscode": "node scripts/build.mjs && node scripts/test-vscode.mjs",
     "record-gifs": "node scripts/record-gifs.mjs"
   },
