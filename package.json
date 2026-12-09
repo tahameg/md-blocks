@@ -1,0 +1,834 @@
+{
+  "name": "md-blocks",
+  "displayName": "MD Blocks",
+  "description": "A Notion-style block editor for Markdown files. The file stays standard Markdown; viewer-only details live in a local database.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "mdBlocks.editor",
+        "displayName": "MD Blocks",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          },
+          {
+            "filenamePattern": "*.markdown"
+          }
+        ],
+        "priority": "default"
+      }
+    ],
+    "commands": [
+      {
+        "command": "mdBlocks.openAsText",
+        "title": "Open as Text",
+        "category": "MD Blocks",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "mdBlocks.openAsBlocks",
+        "title": "Open in MD Blocks",
+        "category": "MD Blocks",
+        "icon": "$(layout)"
+      },
+      {
+        "command": "mdBlocks.menu.turn.paragraph",
+        "title": "Text",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.turn.h1",
+        "title": "Heading 1",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.turn.h2",
+        "title": "Heading 2",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.turn.h3",
+        "title": "Heading 3",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.turn.bullet",
+        "title": "Bulleted list",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.turn.numbered",
+        "title": "Numbered list",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.turn.todo",
+        "title": "To-do list",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.turn.quote",
+        "title": "Quote",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.turn.code",
+        "title": "Code",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.color.default",
+        "title": "Default",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.color.gray",
+        "title": "Gray",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.color.brown",
+        "title": "Brown",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.color.orange",
+        "title": "Orange",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.color.yellow",
+        "title": "Yellow",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.color.green",
+        "title": "Green",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.color.blue",
+        "title": "Blue",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.color.purple",
+        "title": "Purple",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.color.pink",
+        "title": "Pink",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.color.red",
+        "title": "Red",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.block.insertBelow",
+        "title": "Add block below",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.block.duplicate",
+        "title": "Duplicate",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.block.copyMarkdown",
+        "title": "Copy as Markdown",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.block.moveUp",
+        "title": "Move up",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.block.moveDown",
+        "title": "Move down",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.block.delete",
+        "title": "Delete block",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.editCell",
+        "title": "Edit cell",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.clearCell",
+        "title": "Clear",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.insertRowAbove",
+        "title": "Insert row above",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.insertRowBelow",
+        "title": "Insert row below",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.insertColLeft",
+        "title": "Insert column left",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.insertColRight",
+        "title": "Insert column right",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.align.none",
+        "title": "Default",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.align.left",
+        "title": "Left",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.align.center",
+        "title": "Center",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.align.right",
+        "title": "Right",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.sortAsc",
+        "title": "Sort A → Z",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.sortDesc",
+        "title": "Sort Z → A",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.duplicateRow",
+        "title": "Duplicate row",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.moveColLeft",
+        "title": "Move column left",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.moveColRight",
+        "title": "Move column right",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.moveRowUp",
+        "title": "Move row up",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.moveRowDown",
+        "title": "Move row down",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.autoWidth",
+        "title": "Reset column width",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.resetRowHeight",
+        "title": "Reset row height",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.addRow",
+        "title": "Add row at end",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.addCol",
+        "title": "Add column at end",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.resetLayout",
+        "title": "Reset all sizes",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.deleteRow",
+        "title": "Delete row",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.table.deleteCol",
+        "title": "Delete column",
+        "category": "MD Blocks"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "mdBlocks.openAsText",
+          "when": "activeCustomEditorId == mdBlocks.editor",
+          "group": "navigation"
+        },
+        {
+          "command": "mdBlocks.openAsBlocks",
+          "when": "editorLangId == markdown && !notebookEditorFocused",
+          "group": "navigation"
+        }
+      ],
+      "webview/context": [
+        {
+          "submenu": "mdBlocks.turnInto",
+          "group": "1_turn@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'block' && blockTextual"
+        },
+        {
+          "submenu": "mdBlocks.color",
+          "group": "1_turn@2",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'block'"
+        },
+        {
+          "submenu": "mdBlocks.align",
+          "group": "2_format@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableHeader'"
+        },
+        {
+          "command": "mdBlocks.menu.block.insertBelow",
+          "group": "2_edit@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'block'"
+        },
+        {
+          "command": "mdBlocks.menu.block.duplicate",
+          "group": "2_edit@2",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'block'"
+        },
+        {
+          "command": "mdBlocks.menu.block.copyMarkdown",
+          "group": "2_edit@3",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'block'"
+        },
+        {
+          "command": "mdBlocks.menu.block.moveUp",
+          "group": "3_move@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'block'"
+        },
+        {
+          "command": "mdBlocks.menu.block.moveDown",
+          "group": "3_move@2",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'block'"
+        },
+        {
+          "command": "mdBlocks.menu.block.delete",
+          "group": "9_delete@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'block'"
+        },
+        {
+          "command": "mdBlocks.menu.table.editCell",
+          "group": "0_edit@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableCell'"
+        },
+        {
+          "command": "mdBlocks.menu.table.editCell",
+          "group": "0_edit@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableHeader'"
+        },
+        {
+          "command": "mdBlocks.menu.table.clearCell",
+          "group": "0_edit@2",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableCell'"
+        },
+        {
+          "command": "mdBlocks.menu.table.insertRowAbove",
+          "group": "1_insert@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableRow'"
+        },
+        {
+          "command": "mdBlocks.menu.table.insertRowAbove",
+          "group": "1_insert@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableCell'"
+        },
+        {
+          "command": "mdBlocks.menu.table.insertRowBelow",
+          "group": "1_insert@2",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableRow'"
+        },
+        {
+          "command": "mdBlocks.menu.table.insertRowBelow",
+          "group": "1_insert@2",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableCell'"
+        },
+        {
+          "command": "mdBlocks.menu.table.insertColLeft",
+          "group": "1_insert@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableHeader'"
+        },
+        {
+          "command": "mdBlocks.menu.table.insertColLeft",
+          "group": "1_insert@3",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableCell'"
+        },
+        {
+          "command": "mdBlocks.menu.table.insertColRight",
+          "group": "1_insert@2",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableHeader'"
+        },
+        {
+          "command": "mdBlocks.menu.table.insertColRight",
+          "group": "1_insert@4",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableCell'"
+        },
+        {
+          "command": "mdBlocks.menu.table.sortAsc",
+          "group": "3_sort@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableHeader'"
+        },
+        {
+          "command": "mdBlocks.menu.table.sortDesc",
+          "group": "3_sort@2",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableHeader'"
+        },
+        {
+          "command": "mdBlocks.menu.table.duplicateRow",
+          "group": "2_edit@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableRow'"
+        },
+        {
+          "command": "mdBlocks.menu.table.moveColLeft",
+          "group": "4_move@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableHeader'"
+        },
+        {
+          "command": "mdBlocks.menu.table.moveColRight",
+          "group": "4_move@2",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableHeader'"
+        },
+        {
+          "command": "mdBlocks.menu.table.moveRowUp",
+          "group": "4_move@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableRow'"
+        },
+        {
+          "command": "mdBlocks.menu.table.moveRowDown",
+          "group": "4_move@2",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableRow'"
+        },
+        {
+          "command": "mdBlocks.menu.table.autoWidth",
+          "group": "5_size@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableHeader'"
+        },
+        {
+          "command": "mdBlocks.menu.table.resetRowHeight",
+          "group": "5_size@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableRow'"
+        },
+        {
+          "command": "mdBlocks.menu.table.addRow",
+          "group": "1_insert@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableCorner'"
+        },
+        {
+          "command": "mdBlocks.menu.table.addCol",
+          "group": "1_insert@2",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableCorner'"
+        },
+        {
+          "command": "mdBlocks.menu.table.resetLayout",
+          "group": "5_size@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableCorner'"
+        },
+        {
+          "command": "mdBlocks.menu.table.deleteRow",
+          "group": "9_delete@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableRow'"
+        },
+        {
+          "command": "mdBlocks.menu.table.deleteRow",
+          "group": "9_delete@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableCell'"
+        },
+        {
+          "command": "mdBlocks.menu.table.deleteCol",
+          "group": "9_delete@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableHeader'"
+        },
+        {
+          "command": "mdBlocks.menu.table.deleteCol",
+          "group": "9_delete@2",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableCell'"
+        },
+        {
+          "command": "mdBlocks.menu.block.delete",
+          "group": "9_delete@1",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableCorner'"
+        }
+      ],
+      "mdBlocks.turnInto": [
+        {
+          "command": "mdBlocks.menu.turn.paragraph",
+          "group": "1@1"
+        },
+        {
+          "command": "mdBlocks.menu.turn.h1",
+          "group": "1@2"
+        },
+        {
+          "command": "mdBlocks.menu.turn.h2",
+          "group": "1@3"
+        },
+        {
+          "command": "mdBlocks.menu.turn.h3",
+          "group": "1@4"
+        },
+        {
+          "command": "mdBlocks.menu.turn.bullet",
+          "group": "2@1"
+        },
+        {
+          "command": "mdBlocks.menu.turn.numbered",
+          "group": "2@2"
+        },
+        {
+          "command": "mdBlocks.menu.turn.todo",
+          "group": "2@3"
+        },
+        {
+          "command": "mdBlocks.menu.turn.quote",
+          "group": "3@1"
+        },
+        {
+          "command": "mdBlocks.menu.turn.code",
+          "group": "3@2"
+        }
+      ],
+      "mdBlocks.color": [
+        {
+          "command": "mdBlocks.menu.color.default",
+          "group": "1@0"
+        },
+        {
+          "command": "mdBlocks.menu.color.gray",
+          "group": "2@1"
+        },
+        {
+          "command": "mdBlocks.menu.color.brown",
+          "group": "2@2"
+        },
+        {
+          "command": "mdBlocks.menu.color.orange",
+          "group": "2@3"
+        },
+        {
+          "command": "mdBlocks.menu.color.yellow",
+          "group": "2@4"
+        },
+        {
+          "command": "mdBlocks.menu.color.green",
+          "group": "2@5"
+        },
+        {
+          "command": "mdBlocks.menu.color.blue",
+          "group": "2@6"
+        },
+        {
+          "command": "mdBlocks.menu.color.purple",
+          "group": "2@7"
+        },
+        {
+          "command": "mdBlocks.menu.color.pink",
+          "group": "2@8"
+        },
+        {
+          "command": "mdBlocks.menu.color.red",
+          "group": "2@9"
+        }
+      ],
+      "mdBlocks.align": [
+        {
+          "command": "mdBlocks.menu.align.none",
+          "group": "1@0"
+        },
+        {
+          "command": "mdBlocks.menu.align.left",
+          "group": "2@1"
+        },
+        {
+          "command": "mdBlocks.menu.align.center",
+          "group": "2@2"
+        },
+        {
+          "command": "mdBlocks.menu.align.right",
+          "group": "2@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "mdBlocks.menu.turn.paragraph",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.turn.h1",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.turn.h2",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.turn.h3",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.turn.bullet",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.turn.numbered",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.turn.todo",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.turn.quote",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.turn.code",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.color.default",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.color.gray",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.color.brown",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.color.orange",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.color.yellow",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.color.green",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.color.blue",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.color.purple",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.color.pink",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.color.red",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.block.insertBelow",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.block.duplicate",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.block.copyMarkdown",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.block.moveUp",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.block.moveDown",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.block.delete",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.editCell",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.clearCell",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.insertRowAbove",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.insertRowBelow",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.insertColLeft",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.insertColRight",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.align.none",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.align.left",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.align.center",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.align.right",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.sortAsc",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.sortDesc",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.duplicateRow",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.moveColLeft",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.moveColRight",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.moveRowUp",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.moveRowDown",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.autoWidth",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.resetRowHeight",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.addRow",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.addCol",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.resetLayout",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.deleteRow",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.table.deleteCol",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "MD Blocks",
+      "properties": {
+        "mdBlocks.pageWidth": {
+          "type": "number",
+          "default": 900,
+          "minimum": 0,
+          "description": "Width of the page in pixels (0 = the full editor width)."
+        }
+      }
+    },
+    "submenus": [
+      {
+        "id": "mdBlocks.turnInto",
+        "label": "Turn into"
+      },
+      {
+        "id": "mdBlocks.color",
+        "label": "Color"
+      },
+      {
+        "id": "mdBlocks.align",
+        "label": "Align"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node scripts/gen-menus.mjs && node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dev": "node scripts/build.mjs && node scripts/serve.mjs",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository --skip-license -o md-blocks.vsix"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^20.19.43",
+    "@types/vscode": "^1.90.0",
+    "@vscode/codicons": "^0.0.46-24",
+    "@vscode/vsce": "^3.9.2",
+    "esbuild": "^0.28.2",
+    "markdown-it": "^15.0.3",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

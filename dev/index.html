@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MD Blocks dev</title>
+<link rel="stylesheet" href="../media/codicon.css">
+<link rel="stylesheet" href="../media/style.css">
+<style>
+  /* VS Code Dark Modern colours, enough for the page */
+  :root {
+    --vscode-font-family: system-ui, "Ubuntu", "Segoe UI", sans-serif;
+    --vscode-editor-font-family: "Droid Sans Mono", monospace;
+    --vscode-editor-foreground: #cccccc;
+    --vscode-editor-background: #1f1f1f;
+    --vscode-descriptionForeground: #9d9d9d;
+    --vscode-list-hoverBackground: #2a2d2e;
+    --vscode-focusBorder: #0078d4;
+    --vscode-editorWidget-border: #454545;
+    --vscode-editorWidget-background: #202020;
+    --vscode-editor-selectionBackground: #264f78;
+    --vscode-textLink-foreground: #4daafc;
+    --vscode-textCodeBlock-background: #2b2b2b;
+    --vscode-textPreformat-foreground: #d0d0d0;
+    --vscode-editorSuggestWidget-background: #202020;
+    --vscode-editorSuggestWidget-border: #454545;
+    --vscode-editorSuggestWidget-foreground: #cccccc;
+    --vscode-editorSuggestWidget-selectedBackground: #04395e;
+    --vscode-widget-shadow: rgba(0,0,0,.36);
+    --vscode-button-background: #0078d4;
+  }
+  #dev { position: fixed; right: 0; top: 0; bottom: 0; width: 380px; background: #181818; border-left: 1px solid #333;
+         display: flex; flex-direction: column; font: 12px/1.45 monospace; color: #bbb; z-index: 200; }
+  #dev pre { flex: 1; margin: 0; padding: 8px; overflow: auto; white-space: pre-wrap; }
+  #log { padding: 6px 8px; border-top: 1px solid #333; max-height: 80px; overflow: auto; }
+  body { margin-right: 380px; }
+  .fake-menu { position: fixed; z-index: 300; background: #252526; border: 1px solid #454545; border-radius: 5px;
+               padding: 4px 0; font: 13px system-ui; color: #ccc; min-width: 200px; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  .fake-menu > div { padding: 3px 16px; cursor: pointer; white-space: pre; }
+  .fake-menu > div:hover { background: #04395e; }
+  .fake-menu .sub { color: #888; cursor: default; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="dev"><pre id="out"></pre><div id="log"></div></div>
+<script src="harness.js"></script>
+<script src="../webview.js"></script>
+</body>
+</html>

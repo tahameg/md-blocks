@@ -1,0 +1,450 @@
+/** Webview entry: messages from the extension, mouse, keyboard, drag and drop, menu commands. */
+import type { BlockType } from '../src/shared/blocks';
+import { blockText, setCodeLang, setTodoChecked, todoChecked } from '../src/shared/codec';
+import type { MenuContext, ToWebview } from '../src/shared/protocol';
+import { mapCaret, renderedPrefix } from './dom';
+import { EDITABLE, editorEl, startEdit, stopEdit } from './edit';
+import {
+  blocksFromMarkdown,
+  duplicate,
+  insertAfter,
+  makeBlock,
+  markdownOf,
+  moveBefore,
+  moveBlocks,
+  removeBlocks,
+  selectOnly,
+  selectTo,
+  turnInto,
+} from './ops';
+import { blockEl, renderAll, root } from './render';
+import * as slash from './slash';
+import { S, byId, cancelPendingCommit, commit, indexOf, post, render, selectedIds, setAttrs } from './state';
+import { op as tableOp } from './table';
+
+const app = document.getElementById('app')!;
+app.appendChild(root);
+
+// ---- messages -------------------------------------------------------------------------------
+
+window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
+  const m = e.data;
+  switch (m.type) {
+    case 'init':
+      S.blocks = m.blocks;
+      S.attrs = m.attrs ?? {};
+      applySettings(m.settings);
+      if (!S.blocks.length) S.blocks.push(makeBlock('paragraph', ''));
+      renderAll();
+      requestAnimationFrame(() => window.scrollTo(0, m.view?.scrollTop ?? 0));
+      break;
+    case 'update': {
+      // The document changed outside this view (undo, another editor, git…).
+      cancelPendingCommit();
+      const editing = S.editing;
+      S.blocks = m.blocks;
+      if (!S.blocks.length) S.blocks.push(makeBlock('paragraph', ''));
+      for (const id of [...S.selected]) if (!byId(id)) S.selected.delete(id);
+      if (editing && !byId(editing)) {
+        slash.close();
+        S.editing = null;
+      }
+      renderAll();
+      const ta = editorEl();
+      const b = byId(S.editing);
+      if (ta && b) {
+        const want = b.type === 'raw' ? b.src : blockText(b);
+        if (ta.value !== want) {
+          const p = Math.min(ta.selectionStart, want.length);
+          ta.value = want;
+          ta.setSelectionRange(p, p);
+        }
+      }
+      break;
+    }
+    case 'menu':
+      runMenu(m.action, m.ctx);
+      break;
+    case 'settings':
+      applySettings(m.settings);
+      break;
+  }
+});
+
+function applySettings(s: { pageWidth: number }): void {
+  S.pageWidth = s.pageWidth;
+  document.documentElement.style.setProperty('--page-width', s.pageWidth > 0 ? `${s.pageWidth}px` : '100%');
+}
+
+let scrollTimer: ReturnType<typeof setTimeout> | undefined;
+window.addEventListener('scroll', () => {
+  if (scrollTimer) clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => post({ type: 'view', view: { scrollTop: Math.round(window.scrollY) } }), 600);
+});
+
+// ---- mouse ----------------------------------------------------------------------------------
+
+function blockOf(t: EventTarget | null): string | null {
+  return ((t as HTMLElement | null)?.closest?.('.block') as HTMLElement | null)?.dataset.id ?? null;
+}
+
+/** Opens VS Code's native context menu at an element (a click on ⋮⋮ does what a right-click does). */
+function nativeMenuAt(el: HTMLElement): void {
+  const r = el.getBoundingClientRect();
+  el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left, clientY: r.bottom, button: 2 }));
+}
+
+app.addEventListener('mousedown', (e) => {
+  const t = e.target as HTMLElement;
+  if (t.closest('.g-btn, input, textarea, .tbl, .slash-menu')) return;
+  const id = blockOf(t);
+  if (!id) {
+    // Below the last block: continue writing there.
+    if (e.button === 0 && (t === app || t.classList.contains('page') || t.classList.contains('blocks'))) {
+      const last = S.blocks[S.blocks.length - 1];
+      const lastEl = last && blockEl(last.id);
+      if (lastEl && e.clientY < lastEl.getBoundingClientRect().bottom) return;
+      e.preventDefault();
+      if (last && last.type === 'paragraph' && last.src === '') startEdit(last.id, 'end');
+      else {
+        const p = makeBlock('paragraph', '');
+        insertAfter(last, p);
+        startEdit(p.id, 'start');
+      }
+    }
+    return;
+  }
+  if (e.button !== 0) return;
+  const b = byId(id)!;
+  if (e.shiftKey && (S.selected.size || S.editing)) {
+    e.preventDefault();
+    if (S.editing) {
+      S.anchor = S.editing;
+      stopEdit();
+    }
+    selectTo(id);
+    render();
+    return;
+  }
+  if (S.editing === id) return;
+  if (t.closest('a') && (e.ctrlKey || e.metaKey)) return;
+  if (!EDITABLE(b.type)) {
+    e.preventDefault();
+    stopEdit();
+    selectOnly(id);
+    render();
+    return;
+  }
+  // Click → edit, with the caret where the click was.
+  const view = blockEl(id)?.querySelector<HTMLElement>('.view');
+  let caret: number | 'end' = 'end';
+  if (view && view.contains(t)) {
+    const prefix = renderedPrefix(view, e.clientX, e.clientY);
+    if (prefix != null) caret = mapCaret(b.type === 'raw' ? b.src : blockText(b), prefix);
+  }
+  e.preventDefault();
+  startEdit(id, caret);
+});
+
+app.addEventListener('click', (e) => {
+  const t = e.target as HTMLElement;
+  const a = t.closest('a');
+  if (a) {
+    e.preventDefault();
+    const href = a.getAttribute('href');
+    if (href && (e.ctrlKey || e.metaKey)) {
+      if (href.startsWith('#')) scrollToHeading(href.slice(1));
+      else post({ type: 'openLink', href });
+    }
+    return;
+  }
+  const id = blockOf(t);
+  if (!id) return;
+  const b = byId(id)!;
+  if (t.classList.contains('todo-box')) {
+    b.src = setTodoChecked(b, !todoChecked(b));
+    commit();
+    render();
+    return;
+  }
+  if (t.classList.contains('add')) {
+    // "+": a new block below, with the "/" menu open.
+    stopEdit();
+    const p = makeBlock('paragraph', '/');
+    insertAfter(b, p);
+    startEdit(p.id, 'end');
+    const ta = editorEl();
+    if (ta) slash.open(ta, p.id, 0);
+    return;
+  }
+  if (t.classList.contains('handle')) {
+    stopEdit();
+    if (e.shiftKey && S.anchor) selectTo(id);
+    else if (!S.selected.has(id)) selectOnly(id);
+    render();
+    nativeMenuAt(t);
+    return;
+  }
+  if (t.classList.contains('code-copy')) {
+    post({ type: 'copy', text: blockText(b) });
+  }
+});
+
+app.addEventListener('change', (e) => {
+  const t = e.target as HTMLInputElement;
+  if (!t.classList.contains('code-lang')) return;
+  const b = byId(blockOf(t));
+  if (b) {
+    b.src = setCodeLang(b, t.value);
+    commit();
+    render();
+  }
+});
+
+app.addEventListener('contextmenu', (e) => {
+  // Right-click on a block that isn't selected: the menu is about that block.
+  const t = e.target as HTMLElement;
+  if (t.closest('textarea, .tbl')) return;
+  const id = blockOf(t);
+  if (id && !S.selected.has(id)) {
+    if (S.editing !== id) stopEdit();
+    selectOnly(id);
+    render();
+  }
+});
+
+function scrollToHeading(slug: string): void {
+  const want = decodeURIComponent(slug).toLowerCase();
+  const toSlug = (s: string) => s.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-');
+  const b = S.blocks.find((x) => /^h[1-6]$/.test(x.type) && toSlug(blockText(x)) === want);
+  if (b) blockEl(b.id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+// ---- drag and drop --------------------------------------------------------------------------
+
+let dragIds: string[] = [];
+const indicator = document.createElement('div');
+indicator.className = 'drop-indicator';
+
+app.addEventListener('dragstart', (e) => {
+  const t = e.target as HTMLElement;
+  if (!t.classList?.contains('handle')) return;
+  const id = blockOf(t)!;
+  stopEdit();
+  if (!S.selected.has(id)) selectOnly(id);
+  dragIds = selectedIds();
+  render();
+  e.dataTransfer!.effectAllowed = 'move';
+  e.dataTransfer!.setData('text/plain', markdownOf(dragIds));
+  const el = blockEl(id);
+  if (el) e.dataTransfer!.setDragImage(el, 10, 10);
+  document.body.classList.add('block-dragging');
+});
+
+function dropTarget(y: number): { before: string | null; top: number } {
+  for (const b of S.blocks) {
+    const el = blockEl(b.id);
+    if (!el) continue;
+    const r = el.getBoundingClientRect();
+    if (y < r.top + r.height / 2) return { before: b.id, top: r.top };
+  }
+  const last = S.blocks[S.blocks.length - 1];
+  const r = last ? blockEl(last.id)?.getBoundingClientRect() : undefined;
+  return { before: null, top: r ? r.bottom : 0 };
+}
+
+app.addEventListener('dragover', (e) => {
+  if (!dragIds.length) return;
+  e.preventDefault();
+  e.dataTransfer!.dropEffect = 'move';
+  const { top } = dropTarget(e.clientY);
+  const page = root.getBoundingClientRect();
+  indicator.style.top = `${top + window.scrollY - 2}px`;
+  indicator.style.left = `${page.left + 40}px`;
+  indicator.style.width = `${page.width - 40}px`;
+  if (!indicator.isConnected) document.body.appendChild(indicator);
+});
+
+app.addEventListener('drop', (e) => {
+  if (!dragIds.length) return;
+  e.preventDefault();
+  const { before } = dropTarget(e.clientY);
+  moveBefore(dragIds, before);
+  commit();
+  render();
+});
+
+app.addEventListener('dragend', () => {
+  dragIds = [];
+  indicator.remove();
+  document.body.classList.remove('block-dragging');
+});
+
+// ---- keyboard (block selection) -------------------------------------------------------------
+
+document.addEventListener('keydown', (e) => {
+  if (S.editing || (e.target as HTMLElement).closest?.('textarea, input, .tbl')) return;
+  const ids = selectedIds();
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === 'a') {
+    e.preventDefault();
+    S.blocks.forEach((b) => S.selected.add(b.id));
+    render();
+    return;
+  }
+  if (!ids.length) {
+    if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const b = e.key === 'ArrowUp' ? S.blocks[S.blocks.length - 1] : S.blocks[0];
+      if (b) {
+        e.preventDefault();
+        selectOnly(b.id);
+        render();
+      }
+    }
+    return;
+  }
+  const first = ids[0]!;
+  const last = ids[ids.length - 1]!;
+  if ((e.altKey && !mod) || (mod && e.shiftKey)) {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (moveBlocks(ids, e.key === 'ArrowUp' ? -1 : 1)) {
+        commit();
+        render();
+        blockEl(first)?.scrollIntoView({ block: 'nearest' });
+      }
+      return;
+    }
+  }
+  switch (e.key) {
+    case 'ArrowUp':
+    case 'ArrowDown': {
+      e.preventDefault();
+      const i = indexOf(e.key === 'ArrowUp' ? first : last) + (e.key === 'ArrowUp' ? -1 : 1);
+      const b = S.blocks[Math.max(0, Math.min(S.blocks.length - 1, i))]!;
+      if (e.shiftKey) selectTo(b.id);
+      else selectOnly(b.id);
+      render();
+      blockEl(b.id)?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    case 'Enter':
+      e.preventDefault();
+      if (ids.length === 1) startEdit(first, 'end');
+      return;
+    case 'Backspace':
+    case 'Delete': {
+      e.preventDefault();
+      const prev = S.blocks[indexOf(first) - 1];
+      removeBlocks(ids);
+      if (!S.blocks.length) S.blocks.push(makeBlock('paragraph', ''));
+      commit();
+      selectOnly(prev?.id ?? S.blocks[0]!.id);
+      render();
+      return;
+    }
+    case 'Escape':
+      S.selected.clear();
+      render();
+      return;
+  }
+  if (mod && e.key.toLowerCase() === 'd') {
+    e.preventDefault();
+    const copies = duplicate(ids);
+    S.selected = new Set(copies);
+    render();
+  }
+});
+
+document.addEventListener('copy', (e) => {
+  if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl')) return;
+  e.preventDefault();
+  e.clipboardData?.setData('text/plain', markdownOf(selectedIds()));
+});
+
+document.addEventListener('cut', (e) => {
+  if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl')) return;
+  e.preventDefault();
+  const ids = selectedIds();
+  e.clipboardData?.setData('text/plain', markdownOf(ids));
+  removeBlocks(ids);
+  if (!S.blocks.length) S.blocks.push(makeBlock('paragraph', ''));
+  commit();
+  render();
+});
+
+document.addEventListener('paste', (e) => {
+  if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl')) return;
+  const text = e.clipboardData?.getData('text/plain');
+  if (!text) return;
+  e.preventDefault();
+  const blocks = blocksFromMarkdown(text);
+  const ids = selectedIds();
+  insertAfter(byId(ids[ids.length - 1]), ...blocks);
+  commit();
+  S.selected = new Set(blocks.map((b) => b.id));
+  render();
+});
+
+// ---- native menu commands -------------------------------------------------------------------
+
+function runMenu(action: string, c: MenuContext): void {
+  const [group, name = ''] = action.split('.');
+  const target = c.blockId;
+  const ids = target && S.selected.has(target) ? selectedIds() : target ? [target] : selectedIds();
+  if (!ids.length) return;
+  switch (group) {
+    case 'turn':
+      stopEdit();
+      turnInto(ids, name as BlockType);
+      return;
+    case 'color':
+      for (const id of ids) {
+        const rest = { ...(S.attrs[id] ?? {}) };
+        delete rest.color;
+        setAttrs(id, name === 'default' ? rest : { ...rest, color: name });
+      }
+      render();
+      return;
+    case 'align':
+      return tableOp(ids[0]!, 'align', c, name);
+    case 'table':
+      return tableOp(ids[0]!, name, c);
+    case 'block':
+      switch (name) {
+        case 'insertBelow': {
+          stopEdit();
+          const p = makeBlock('paragraph', '');
+          insertAfter(byId(ids[ids.length - 1]), p);
+          startEdit(p.id, 'start');
+          return;
+        }
+        case 'duplicate':
+          S.selected = new Set(duplicate(ids));
+          render();
+          return;
+        case 'copyMarkdown':
+          post({ type: 'copy', text: markdownOf(ids) });
+          return;
+        case 'moveUp':
+        case 'moveDown':
+          if (moveBlocks(ids, name === 'moveUp' ? -1 : 1)) {
+            commit();
+            render();
+          }
+          return;
+        case 'delete':
+          if (S.editing && ids.includes(S.editing)) S.editing = null;
+          removeBlocks(ids);
+          if (!S.blocks.length) S.blocks.push(makeBlock('paragraph', ''));
+          commit();
+          render();
+          return;
+      }
+  }
+}
+
+post({ type: 'ready' });
+
+// For debugging in devtools / tests.
+(window as unknown as { __mdb: typeof S }).__mdb = S;

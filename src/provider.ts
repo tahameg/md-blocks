@@ -1,0 +1,218 @@
+/**
+ * The custom editor: the TextDocument is the truth (save, undo, dirty state and hot exit are VS
+ * Code's); the webview shows it as blocks and sends back the edited block list, which is written
+ * into the document as the smallest replacement.
+ */
+import * as path from 'node:path';
+import * as vscode from 'vscode';
+import { Block, isEmptyBlock, parseDoc, serializeDoc } from './shared/blocks';
+import { anchorsOf, reconcile } from './shared/reconcile';
+import { hash, minimalDiff } from './shared/util';
+import type { BlockAttrs, MenuContext, ToExtension, ToWebview, ViewState } from './shared/protocol';
+import { MetaStore } from './store';
+
+export const VIEW_TYPE = 'mdBlocks.editor';
+
+export class BlockEditorProvider implements vscode.CustomTextEditorProvider {
+  private readonly sessions = new Set<Session>();
+
+  constructor(
+    private readonly context: vscode.ExtensionContext,
+    private readonly store: MetaStore,
+  ) {}
+
+  async resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): Promise<void> {
+    const docDir = vscode.Uri.joinPath(document.uri, '..');
+    const roots = [vscode.Uri.joinPath(this.context.extensionUri, 'dist'), docDir, ...(vscode.workspace.workspaceFolders ?? []).map((f) => f.uri)];
+    panel.webview.options = { enableScripts: true, localResourceRoots: roots };
+    panel.webview.html = this.html(panel.webview, docDir);
+    const session = new Session(document, panel, this.store);
+    this.sessions.add(session);
+    panel.onDidDispose(() => {
+      this.sessions.delete(session);
+      session.dispose();
+    });
+  }
+
+  /** A native context menu command: goes to the webview whose menu it was. */
+  menu(action: string, ctx: MenuContext): void {
+    const s = [...this.sessions].find((x) => x.panel.active) ?? [...this.sessions].find((x) => x.panel.visible);
+    s?.post({ type: 'menu', action, ctx });
+  }
+
+  activeUri(): vscode.Uri | undefined {
+    return [...this.sessions].find((x) => x.panel.active)?.document.uri;
+  }
+
+  settingsChanged(): void {
+    for (const s of this.sessions) s.post({ type: 'settings', settings: settings() });
+  }
+
+  private html(webview: vscode.Webview, docDir: vscode.Uri): string {
+    const dist = (f: string) => webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, 'dist', f));
+    const nonce = Array.from({ length: 24 }, () => Math.random().toString(36)[2]).join('');
+    const csp = [
+      "default-src 'none'",
+      `img-src ${webview.cspSource} https: data: blob:`,
+      `style-src ${webview.cspSource} 'unsafe-inline'`,
+      `font-src ${webview.cspSource}`,
+      `script-src 'nonce-${nonce}'`,
+    ].join('; ');
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<base href="${webview.asWebviewUri(docDir)}/">
+<link rel="stylesheet" href="${dist('media/codicon.css')}">
+<link rel="stylesheet" href="${dist('media/style.css')}">
+</head>
+<body>
+<div id="app"></div>
+<script nonce="${nonce}" src="${dist('webview.js')}"></script>
+</body>
+</html>`;
+  }
+}
+
+function settings() {
+  return { pageWidth: vscode.workspace.getConfiguration('mdBlocks').get<number>('pageWidth', 900) };
+}
+
+class Session {
+  private lead = '';
+  private eol: '\n' | '\r\n' = '\n';
+  private blocks: Block[] = [];
+  /** The document text that matches `blocks` (our own edits are not echoed back). */
+  private expected = '';
+  private fileId: Promise<string>;
+  private writes: Promise<unknown> = Promise.resolve();
+  private readonly subs: vscode.Disposable[] = [];
+
+  constructor(
+    readonly document: vscode.TextDocument,
+    readonly panel: vscode.WebviewPanel,
+    private readonly store: MetaStore,
+  ) {
+    this.parse(document.getText(), []);
+    this.fileId = this.store.resolve(this.key(), document.uri.scheme === 'file', this.prints());
+
+    this.subs.push(
+      panel.webview.onDidReceiveMessage((m: ToExtension) => void this.receive(m)),
+      vscode.workspace.onDidChangeTextDocument((e) => {
+        if (e.document !== document || e.contentChanges.length === 0) return;
+        const text = document.getText();
+        if (text === this.expected) return;
+        this.parse(text, anchorsOf(this.blocks));
+        this.post({ type: 'update', blocks: this.blocks });
+      }),
+      vscode.workspace.onDidSaveTextDocument((d) => {
+        if (d === document) void this.saveAnchors();
+      }),
+    );
+  }
+
+  dispose(): void {
+    for (const s of this.subs) s.dispose();
+  }
+
+  post(m: ToWebview): void {
+    void this.panel.webview.postMessage(m);
+  }
+
+  private key(): string {
+    return this.document.uri.scheme === 'file' ? this.document.uri.fsPath : this.document.uri.toString();
+  }
+
+  private prints(): string[] {
+    return [...new Set(this.blocks.filter((b) => !isEmptyBlock(b)).map((b) => hash(b.src)))];
+  }
+
+  private parse(text: string, old: ReturnType<typeof anchorsOf>): void {
+    const doc = parseDoc(text);
+    reconcile(old, doc.blocks);
+    this.lead = doc.lead;
+    this.eol = doc.eol;
+    this.blocks = doc.blocks;
+    this.expected = text;
+  }
+
+  private async receive(m: ToExtension): Promise<void> {
+    switch (m.type) {
+      case 'ready': {
+        const id = await this.fileId;
+        const meta = await this.store.load(id);
+        // Same ids as last time: the stored anchors are matched to the blocks as they are now.
+        reconcile(meta.anchors, this.blocks);
+        if (!this.document.isDirty) await this.saveAnchors();
+        this.post({ type: 'init', blocks: this.blocks, attrs: meta.attrs, view: meta.view, settings: settings() });
+        break;
+      }
+      case 'edit':
+        this.blocks = m.blocks;
+        this.writes = this.writes.then(() => this.write()).catch((e) => console.error('[md-blocks] edit failed', e));
+        break;
+      case 'attrs': {
+        const id = await this.fileId;
+        await this.store.update(id, (meta) => {
+          if (m.attrs && Object.keys(m.attrs).length) meta.attrs[m.id] = m.attrs;
+          else delete meta.attrs[m.id];
+        });
+        break;
+      }
+      case 'view': {
+        const id = await this.fileId;
+        const view: ViewState = m.view;
+        await this.store.update(id, (meta) => (meta.view = { ...meta.view, ...view }));
+        break;
+      }
+      case 'openLink':
+        await this.openLink(m.href);
+        break;
+      case 'copy':
+        await vscode.env.clipboard.writeText(m.text);
+        break;
+    }
+  }
+
+  private async write(): Promise<void> {
+    const text = serializeDoc({ lead: this.lead, blocks: this.blocks, eol: this.eol });
+    this.expected = text;
+    const current = this.document.getText();
+    if (current === text) return;
+    const d = minimalDiff(current, text);
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(this.document.uri, new vscode.Range(this.document.positionAt(d.start), this.document.positionAt(d.end)), d.insert);
+    await vscode.workspace.applyEdit(edit);
+  }
+
+  /** On save: remember the blocks as they are in the file now, so the next open finds the same ids. */
+  private async saveAnchors(): Promise<void> {
+    if (this.document.getText() !== this.expected) return;
+    const id = await this.fileId;
+    const anchors = anchorsOf(this.blocks);
+    const live = new Set(anchors.map((a) => a.id));
+    await this.store.update(id, (meta) => {
+      meta.anchors = anchors;
+      // Attributes of blocks that no longer exist are dropped.
+      for (const k of Object.keys(meta.attrs)) if (!live.has(k)) delete meta.attrs[k];
+    });
+    if (this.document.uri.scheme === 'file') await this.store.touch(id, this.key(), this.prints());
+  }
+
+  private async openLink(href: string): Promise<void> {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+      await vscode.env.openExternal(vscode.Uri.parse(href));
+      return;
+    }
+    const [file = '', frag] = href.split('#');
+    if (!file) return;
+    const base = path.dirname(this.document.uri.fsPath);
+    const target = vscode.Uri.file(path.resolve(base, decodeURIComponent(file)));
+    await vscode.commands.executeCommand('vscode.open', target);
+    void frag;
+  }
+}
+
+export type { BlockAttrs };
