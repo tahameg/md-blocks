@@ -1,6 +1,6 @@
 /** Editing a block's text: the textarea, Notion-like keys, Markdown shortcuts. */
 import { Block, BlockType, LIST, TEXTUAL } from '../src/shared/blocks';
-import { blockText, listNumber, newBlockSrc, setBlockText, setTodoChecked, todoChecked } from '../src/shared/codec';
+import { NewBlockOptions, blockText, listNumber, newBlockSrc, setBlockText, setTodoChecked, todoChecked } from '../src/shared/codec';
 import { autosize, ctx, onFirstLine, onLastLine } from './dom';
 import { blocksFromMarkdown, insertAfter, insertAt, makeBlock, moveBlocks, removeBlocks, selectOnly } from './ops';
 import { S, byId, commit, flushCommit, indexOf, nextOf, prevOf, render, typeChanged } from './state';
@@ -364,22 +364,22 @@ function onPaste(e: ClipboardEvent, id: string, ta: HTMLTextAreaElement): void {
 }
 
 /** The slash menu chose a block type. `text` = the block's text without the "/query". */
-export function applySlash(id: string, type: BlockType, text: string): void {
+export function applySlash(id: string, type: BlockType, text: string, opts: NewBlockOptions = {}): void {
   const b = byId(id);
   if (!b) return;
   let target = b;
   if (text.trim() === '') {
     b.type = type;
-    b.src = newBlockSrc(type);
+    b.src = newBlockSrc(type, '', opts);
     typeChanged(b);
   } else {
     setText(b, text);
-    target = makeBlock(type, newBlockSrc(type));
+    target = makeBlock(type, newBlockSrc(type, '', opts));
     insertAfter(b, target);
   }
   commit();
   S.editing = null;
-  if (type === 'image') {
+  if (type === 'image' || type === 'diagram') {
     // The block shows its "add an image" panel; selected, so Ctrl+V or a drop fills it.
     selectOnly(target.id);
     render();

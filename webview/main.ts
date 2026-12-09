@@ -101,6 +101,15 @@ function nativeMenuAt(el: HTMLElement): void {
 
 app.addEventListener('mousedown', (e) => {
   const t = e.target as HTMLElement;
+  if (t.closest('.dg-canvas, .dg-code')) {
+    // Inside a diagram: the canvas handles the mouse; other blocks stop editing / being selected.
+    if (S.editing || S.selected.size) {
+      stopEdit();
+      S.selected.clear();
+      render();
+    }
+    return;
+  }
   if (t.closest('.g-btn, input, textarea, button, .img-change, .tbl, .slash-menu')) return;
   const id = blockOf(t);
   if (!id) {
@@ -153,6 +162,7 @@ app.addEventListener('mousedown', (e) => {
 
 app.addEventListener('click', (e) => {
   const t = e.target as HTMLElement;
+  if (t.closest('.dg-canvas')) return;
   const a = t.closest('a');
   if (a) {
     e.preventDefault();
@@ -209,7 +219,7 @@ app.addEventListener('change', (e) => {
 app.addEventListener('contextmenu', (e) => {
   // Right-click on a block that isn't selected: the menu is about that block.
   const t = e.target as HTMLElement;
-  if (t.closest('textarea, .tbl')) return;
+  if (t.closest('textarea, .tbl, .dg-canvas')) return;
   const id = blockOf(t);
   if (id && !S.selected.has(id)) {
     if (S.editing !== id) stopEdit();
@@ -233,7 +243,7 @@ indicator.className = 'drop-indicator';
 
 app.addEventListener('dragstart', (e) => {
   const t = e.target as HTMLElement;
-  if (!t.classList?.contains('handle')) return;
+  if (!t.classList?.contains('handle') || !t.closest('.gutter')) return;
   const id = blockOf(t)!;
   stopEdit();
   if (!S.selected.has(id)) selectOnly(id);
@@ -340,7 +350,7 @@ document.addEventListener(
 );
 
 document.addEventListener('keydown', (e) => {
-  if (S.editing || (e.target as HTMLElement).closest?.('textarea, input, .tbl')) return;
+  if (S.editing || (e.target as HTMLElement).closest?.('textarea, input, .tbl, .dg-canvas, [contenteditable]')) return;
   const ids = selectedIds();
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'a') {
@@ -414,13 +424,13 @@ document.addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('copy', (e) => {
-  if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl')) return;
+  if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl, .dg-canvas, [contenteditable]')) return;
   e.preventDefault();
   e.clipboardData?.setData('text/plain', markdownOf(selectedIds()));
 });
 
 document.addEventListener('cut', (e) => {
-  if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl')) return;
+  if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl, .dg-canvas, [contenteditable]')) return;
   e.preventDefault();
   const ids = selectedIds();
   e.clipboardData?.setData('text/plain', markdownOf(ids));
@@ -431,7 +441,7 @@ document.addEventListener('cut', (e) => {
 });
 
 document.addEventListener('paste', (e) => {
-  if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl')) return;
+  if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl, .dg-canvas, [contenteditable]')) return;
   const files = imageFiles(e.clipboardData);
   const text = e.clipboardData?.getData('text/plain');
   const ids = selectedIds();

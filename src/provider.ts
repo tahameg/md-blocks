@@ -80,7 +80,7 @@ export class BlockEditorProvider implements vscode.CustomTextEditorProvider {
 <link rel="stylesheet" href="${dist('media/codicon.css')}">
 <link rel="stylesheet" href="${dist('media/style.css')}">
 </head>
-<body>
+<body data-diagram-src="${dist('diagram.js')}">
 <div id="app"></div>
 <script nonce="${nonce}" src="${dist('webview.js')}"></script>
 </body>
@@ -222,6 +222,10 @@ class Session {
         this.post({ type: 'settings', settings: this.settings() });
         break;
       }
+      case 'undo':
+      case 'redo':
+        await vscode.commands.executeCommand(m.type);
+        break;
       case 'assetsFolder':
         if (await this.assets.choose(this.document.uri)) this.post({ type: 'settings', settings: this.settings() });
         break;

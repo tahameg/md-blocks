@@ -55,6 +55,12 @@ Type `/image` to add an image block. Choose a file, drop one (hold `Shift` while
 
 Added files are copied into the workspace's assets folder, and the block writes a standard `![caption](path)` with a path relative to the Markdown file. The first time, MD Blocks asks you to choose this folder from the folders inside the opened folder (or to create a new one there); a folder outside it is not accepted, because VS Code shows images only from opened folders. You can change it from the image panel, the image's context menu, or the **MD Blocks: Choose Assets Folder for Images** command. A file with the same name is never overwritten. Hover over an image to replace it, and type under it to set its caption (alt text).
 
+## Diagrams
+
+Type `/diagram` for a flowchart, or `/sequence`, `/class`, `/state`, `/er`, `/gantt`, `/mind map` or `/pie` for other kinds. A diagram is a standard ` ```mermaid ` code block, and existing Mermaid blocks open as diagrams too.
+
+Edit it on the canvas: click a node for its menu (shape, colour, duplicate, delete), double-click a label to rename it, drag from one node to another with the connect tool (or `Alt`+drag) to link them, and use `+` to add a node. Every change rewrites only the lines it touches, so comments and formatting in the Mermaid code stay as they are. The **Mermaid** tab shows the code for editing by hand; both stay in sync. Mermaid lays the diagram out itself, so nodes are not dragged to positions. Flowchart, sequence, state, class, ER, pie, and Gantt diagrams can be fully edited on the canvas; the other kinds let you edit their items. Drag the bar under a diagram to make it taller (viewer-only). The visual editing is built on [Visimer](https://github.com/inkeep/visimer) and [Mermaid](https://mermaid.js.org).
+
 ## Tables
 
 Click any cell, column title, or row number to work with a table. Right-clicking a title, a row number, a cell, or the table corner opens a native VS Code context menu.

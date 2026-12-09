@@ -10,4 +10,6 @@ version is on its [GitHub release](https://github.com/tahameg/md-blocks/releases
   native context menus, pasting from spreadsheets.
 - Image blocks (`/image`): upload a file, drop or paste an image, or embed a link. Files are copied
   into a per-workspace assets folder (`mdBlocks.assetsFolder`), which you choose the first time.
+- Diagram blocks (`/diagram` and other kinds): Mermaid diagrams edited on a canvas (add, connect,
+  rename, restyle, delete) or as code; only the changed lines of the Mermaid code are rewritten.
 - Viewer-only data (sizes, colours) in a local database; the file stays standard Markdown.

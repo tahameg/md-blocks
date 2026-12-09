@@ -3,6 +3,7 @@
  * (the source without its markers: '# ', '- ', '> ', fences…).
  */
 import { Block, BlockType, TODO_RE } from './blocks';
+import { DIAGRAM_LANG, DIAGRAM_TEMPLATES, DiagramKind } from './diagram';
 import { emptyTable, tableToSrc } from './table';
 
 const ATX = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
@@ -138,6 +139,7 @@ export function blockText(b: Block): string {
         .map((l) => l.replace(/^ {0,3}> ?/, ''))
         .join('\n');
     case 'code':
+    case 'diagram':
       return codeParts(b.src).body.join('\n');
     case 'divider':
     case 'image':
@@ -162,7 +164,8 @@ export function setBlockText(b: Block, text: string): string {
         .split('\n')
         .map((l) => (l === '' ? '>' : '> ' + l))
         .join('\n');
-    case 'code': {
+    case 'code':
+    case 'diagram': {
       const p = codeParts(b.src);
       return codeSrc(text, p.info, p);
     }
@@ -179,6 +182,8 @@ export interface NewBlockOptions {
   like?: Block;
   number?: number;
   lang?: string;
+  /** For a new diagram: which kind to start from. */
+  diagram?: DiagramKind;
 }
 
 /** Source for a fresh block of a type holding `text`. */
@@ -207,6 +212,8 @@ export function newBlockSrc(type: BlockType, text = '', opts: NewBlockOptions = 
         .join('\n');
     case 'code':
       return codeSrc(text, opts.lang ?? '');
+    case 'diagram':
+      return codeSrc(text || DIAGRAM_TEMPLATES[opts.diagram ?? 'flowchart'], DIAGRAM_LANG);
     case 'divider':
       return '---';
     case 'table':
@@ -221,8 +228,8 @@ export function newBlockSrc(type: BlockType, text = '', opts: NewBlockOptions = 
 /** "Turn into": the same text as a block of another type. */
 export function convertSrc(b: Block, type: BlockType): string {
   if (b.type === type) return b.src;
-  if (type === 'table' || type === 'divider' || type === 'image') return newBlockSrc(type);
-  const text = b.type === 'table' || b.type === 'divider' || b.type === 'image' ? '' : blockText(b);
+  if (type === 'table' || type === 'divider' || type === 'image' || type === 'diagram') return newBlockSrc(type);
+  const text = b.type === 'table' || b.type === 'divider' || b.type === 'image' || b.type === 'diagram' ? '' : blockText(b);
   if (type === 'code' && b.type === 'code') return b.src;
   return newBlockSrc(type, text);
 }

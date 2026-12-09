@@ -3,6 +3,7 @@ import { Block, LIST, TEXTUAL } from '../src/shared/blocks';
 import { blockText, codeLang, listNumber, rawKind, todoChecked } from '../src/shared/codec';
 import { ctx, escapeHtml, h, md } from './dom';
 import { buildEditor, focusEditor } from './edit';
+import { afterDiagramRender, buildDiagram, diagramKey } from './diagram';
 import { buildImage, imageKey } from './image';
 import { S, onRender } from './state';
 import { buildTable, afterTableRender } from './table';
@@ -32,11 +33,13 @@ export function renderAll(): void {
   const keep = new Set<string>();
   const els: HTMLElement[] = [];
   for (const b of S.blocks) {
-    const editing = S.editing === b.id && b.type !== 'table' && b.type !== 'divider' && b.type !== 'image';
+    const editing = S.editing === b.id && b.type !== 'table' && b.type !== 'divider' && b.type !== 'image' && b.type !== 'diagram';
     const attrs = S.attrs[b.id];
     const key = editing
       ? `edit|${b.type}|${attrs?.color ?? ''}`
-      : `${b.type}|${b.src}|${JSON.stringify(attrs ?? {})}|${nums.get(b.id) ?? ''}|${b.type === 'image' ? imageKey(b) : ''}`;
+      : b.type === 'diagram'
+        ? `diagram|${attrs?.color ?? ''}|${diagramKey(b)}`
+        : `${b.type}|${b.src}|${JSON.stringify(attrs ?? {})}|${nums.get(b.id) ?? ''}|${b.type === 'image' ? imageKey(b) : ''}`;
     let entry = cache.get(b.id);
     if (!entry || entry.key !== key) {
       entry?.el.remove();
@@ -59,6 +62,7 @@ export function renderAll(): void {
   });
   focusEditor();
   afterTableRender();
+  afterDiagramRender();
 }
 onRender(renderAll);
 
@@ -105,6 +109,10 @@ function buildBlock(b: Block, editing: boolean, num: number | undefined): HTMLEl
   }
   if (b.type === 'image') {
     buildImage(b, body);
+    return el;
+  }
+  if (b.type === 'diagram') {
+    buildDiagram(b, body);
     return el;
   }
 

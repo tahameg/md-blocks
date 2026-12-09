@@ -53,7 +53,7 @@ export function moveBefore(ids: string[], beforeId: string | null): void {
 export function turnInto(ids: string[], type: BlockType): void {
   for (const id of ids) {
     const b = S.blocks.find((x) => x.id === id);
-    if (!b || b.type === type || b.type === 'table' || b.type === 'divider' || b.type === 'image' || b.type === 'raw') continue;
+    if (!b || b.type === type || b.type === 'table' || b.type === 'divider' || b.type === 'image' || b.type === 'diagram' || b.type === 'raw') continue;
     b.src = convertSrc(b, type);
     b.type = type;
     typeChanged(b);

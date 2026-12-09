@@ -101,6 +101,21 @@ export async function run(): Promise<void> {
         readFileSync(path.join(dir, 'pics', 'same.png')).equals(Buffer.from([7])) &&
         readFileSync(path.join(dir, 'pics', 'same-1.png')).equals(Buffer.from([8])),
     );
+
+    // A diagram: the file opens, the webview registers a diagram block, nothing in the file changes.
+    const dgFile = path.join(dir, 'diagram.md');
+    const dgText = '# D\n\n```mermaid\nflowchart TD\n  A --> B\n```\n';
+    writeFileSync(dgFile, dgText);
+    await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(dgFile), 'mdBlocks.editor');
+    await until('diagram block registered', () => {
+      for (const f of readdirSync(path.join(store, 'files'))) {
+        const m = JSON.parse(readFileSync(path.join(store, 'files', f), 'utf8')) as { anchors: { type: string }[] };
+        if (m.anchors.some((x) => x.type === 'diagram')) return true;
+      }
+      return undefined;
+    });
+    await wait(1500);
+    ok('a diagram file opens unchanged', readFileSync(dgFile, 'utf8') === dgText);
   } catch (e) {
     // A timeout or an error is a failure too (not only a failed check).
     if (!String(e).includes('\n')) out.push(`FAIL ${e instanceof Error ? e.message : String(e)}`);
