@@ -70,3 +70,20 @@ export function cleanName(name: string): string {
   if (!/\.[a-z0-9]{2,5}$/i.test(n)) n += '.png';
   return n;
 }
+
+/**
+ * An assets folder as written in the setting / typed by the user, as a clean path inside the
+ * workspace folder ('assets', 'docs/images', '.' = the workspace folder itself). Null for a path
+ * that leaves the workspace folder (absolute, '..').
+ */
+export function assetsPath(input: string): string | null {
+  const p = input.trim().replace(/\\/g, '/');
+  if (/^([a-z]:)?\//i.test(p) || p.startsWith('~')) return null;
+  const parts: string[] = [];
+  for (const seg of p.split('/')) {
+    if (seg === '' || seg === '.') continue;
+    if (seg === '..' || /[\x00-\x1f<>:"|?*]/.test(seg)) return null;
+    parts.push(seg);
+  }
+  return parts.join('/') || '.';
+}

@@ -833,7 +833,7 @@
           "type": "string",
           "default": "",
           "scope": "resource",
-          "description": "Folder where images added in MD Blocks are copied, relative to the workspace folder. Empty = asked when the first image is added."
+          "description": "Folder where images added in MD Blocks are copied, relative to the workspace folder (it must be inside the opened folder). Empty = asked when the first image is added."
         }
       }
     },

@@ -7,7 +7,7 @@ import type { MenuContext } from './shared/protocol';
 
 export function activate(context: vscode.ExtensionContext): void {
   const store = new MetaStore(context.globalStorageUri.fsPath);
-  const assets = new Assets(context.workspaceState);
+  const assets = new Assets();
   const provider = new BlockEditorProvider(context, store, assets);
 
   context.subscriptions.push(

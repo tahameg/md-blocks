@@ -83,7 +83,7 @@ function panel(b: Block): HTMLElement {
     if (assets) {
       where.append('Images are copied to ', h('code'), ' · ');
       where.querySelector('code')!.textContent = assets;
-    } else where.append('The first time, you choose an assets folder for this workspace. ');
+    } else where.append('The first time, you choose an assets folder inside the opened folder. ');
     const change = where.appendChild(h('a', 'img-change', { href: '#' }));
     change.textContent = assets ? 'Change folder' : 'Choose now';
     change.addEventListener('click', (e) => {

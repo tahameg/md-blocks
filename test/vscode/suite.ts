@@ -80,10 +80,15 @@ export async function run(): Promise<void> {
     const folder = vscode.workspace.workspaceFolders?.[0];
     ok('a workspace folder is open', !!folder);
     await vscode.workspace.getConfiguration('mdBlocks', folder!.uri).update('assetsFolder', 'pics', vscode.ConfigurationTarget.WorkspaceFolder);
-    const noState = { get: () => undefined, update: async () => {}, keys: () => [] } as unknown as vscode.Memento;
-    const assets = new Assets(noState);
+    const assets = new Assets();
     const notes = vscode.Uri.file(path.join(dir, 'notes', 'n.md'));
     ok('assets folder label', assets.label(notes) === 'pics/');
+    // Only folders inside the opened folder: a setting that leaves it is ignored.
+    await vscode.workspace.getConfiguration('mdBlocks', folder!.uri).update('assetsFolder', '../outside', vscode.ConfigurationTarget.WorkspaceFolder);
+    ok('an assets folder outside the opened folder is ignored', assets.folder(notes) === undefined);
+    ok('set() refuses a folder outside', (await assets.set(notes, '../outside')) === undefined);
+    ok('set() takes a folder inside', (await assets.set(notes, './pics/')) !== undefined && assets.label(notes) === 'pics/');
+    ok('a file outside the opened folder gets no assets folder', assets.folder(vscode.Uri.file('/tmp/elsewhere/x.md')) === undefined);
     const u1 = await assets.add(notes, 'my pic.png', new Uint8Array([1, 2, 3]));
     const u2 = await assets.add(notes, 'my pic.png', new Uint8Array([4, 5]));
     const u3 = await assets.add(notes, 'my pic.png', new Uint8Array([1, 2, 3]));

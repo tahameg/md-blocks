@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseDoc, serializeDoc } from '../src/shared/blocks';
 import { convertSrc, newBlockSrc } from '../src/shared/codec';
-import { altText, cleanName, imageSrc, parseImage, pathToUrl, setImageAlt, setImageUrl, toDest } from '../src/shared/image';
+import { altText, assetsPath, cleanName, imageSrc, parseImage, pathToUrl, setImageAlt, setImageUrl, toDest } from '../src/shared/image';
 
 const types = (s: string) => parseDoc(s).blocks.map((b) => b.type);
 
@@ -98,5 +98,14 @@ describe('image blocks', () => {
     expect(cleanName('')).toBe('image.png');
     expect(cleanName('noext')).toBe('noext.png');
     expect(cleanName('.hidden.png')).toBe('hidden.png');
+  });
+
+  it('assets folder paths stay inside the workspace folder', () => {
+    expect(assetsPath('assets')).toBe('assets');
+    expect(assetsPath(' ./docs//images/ ')).toBe('docs/images');
+    expect(assetsPath('docs\\img')).toBe('docs/img');
+    expect(assetsPath('.')).toBe('.');
+    expect(assetsPath('')).toBe('.');
+    for (const bad of ['..', '../x', 'a/../../x', '/abs', 'C:/x', 'c:\\x', '~/x', 'a:b']) expect(assetsPath(bad), bad).toBeNull();
   });
 });

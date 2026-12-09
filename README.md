@@ -53,7 +53,7 @@ Click a block to edit its Markdown, or type `/` to open the block menu. Drag `â‹
 
 Type `/image` to add an image block. Choose a file, drop one (hold `Shift` while dragging into the editor), or paste one with `Ctrl+V`; or switch to **Embed link** and paste a URL. Pasting or dropping an image anywhere in the page also adds an image block.
 
-Added files are copied into the workspace's assets folder, and the block writes a standard `![caption](path)` with a path relative to the Markdown file. The first time, MD Blocks asks you to choose this folder; you can change it from the image panel, the image's context menu, or the **MD Blocks: Choose Assets Folder for Images** command. A file with the same name is never overwritten. Hover over an image to replace it, and type under it to set its caption (alt text).
+Added files are copied into the workspace's assets folder, and the block writes a standard `![caption](path)` with a path relative to the Markdown file. The first time, MD Blocks asks you to choose this folder from the folders inside the opened folder (or to create a new one there); a folder outside it is not accepted, because VS Code shows images only from opened folders. You can change it from the image panel, the image's context menu, or the **MD Blocks: Choose Assets Folder for Images** command. A file with the same name is never overwritten. Hover over an image to replace it, and type under it to set its caption (alt text).
 
 ## Tables
 
@@ -73,7 +73,7 @@ Click any cell, column title, or row number to work with a table. Right-clicking
 
 `mdBlocks.pageWidth` sets the page width in pixels. The default is `900`, and `0` uses the full width.
 
-`mdBlocks.assetsFolder` is the folder where added images are copied, relative to the workspace folder (it is saved in the workspace settings when you choose it).
+`mdBlocks.assetsFolder` is the folder where added images are copied, relative to the workspace folder and inside it (it is saved in the workspace settings when you choose it). Adding images needs the file's folder to be open in VS Code.
 
 ## Status
 
