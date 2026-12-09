@@ -15,3 +15,5 @@ tsconfig.json
 .github/**
 assets/**
 images/*.gif
+AGENTS.md
+CLAUDE.md
