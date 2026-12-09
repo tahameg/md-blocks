@@ -10,7 +10,9 @@
 
 MD Blocks is a Notion-style block editor for Markdown files in VS Code (1.90+). While it is installed, every `.md` and `.markdown` file opens in it. Click **Open as Text** in the editor title bar to switch to the normal text editor, and click **Open in MD Blocks** to come back.
 
-Editing is not WYSIWYG. Click a block to see and edit its raw Markdown, then leave the block to see it rendered again. Undo, redo, save, and the unsaved marker are all VS Code's own.
+For its main features, MD Blocks is WYSIWYG. Headings, lists, to-dos, quotes, code, tables, and images look the way the Markdown renders, and you edit them in place. While you type in a block, inline formatting (`**bold**`, `` `code` ``, links) shows as Markdown and renders again when you leave the block.
+
+On top of that, the viewer adds a few extras for a better-looking page, such as block colours and table sizes. Only MD Blocks shows them, and they never go into the file. Undo, redo, save, and the unsaved marker are all VS Code's own.
 
 ![Writing with the slash menu and Markdown shortcuts](images/writing.gif)
 
@@ -22,11 +24,13 @@ Search for **MD Blocks** in the Extensions view, or run:
 code --install-extension tahameg.md-blocks
 ```
 
-## Your files stay plain Markdown
+## The file stays plain Markdown
 
-Opening a file never changes it. Editing one block changes only that block's lines, leaving the rest of the file untouched. Front matter, raw HTML, footnotes, and link definitions stay as they are and appear as source blocks.
+What you see in a block is what the file holds. Opening a file never changes it. Editing one block changes only that block's lines, leaving the rest of the file untouched. Front matter, raw HTML, footnotes, and link definitions stay as they are and appear as source blocks.
 
-Viewer-only data (column widths, row heights, table height, and block colours) lives on your computer in a local database inside VS Code's global storage, never in the file. Other people who open the file see plain Markdown and do not get those local settings. MD Blocks finds a file again by its path, then by its inode (if moved outside VS Code), and then by its content.
+## Viewer extras
+
+Some things make the page easier to read in MD Blocks but have no place in standard Markdown: block colours, column widths, row heights, and table height. MD Blocks keeps them on your computer in a local database inside VS Code's global storage, never in the file. In any other editor or viewer, and for anyone else who opens the file, it is plain Markdown without them. MD Blocks finds a file again by its path, then by its inode (if moved outside VS Code), and then by its content.
 
 ## Blocks
 
