@@ -6,6 +6,7 @@
  * edit to one block changes only that block's lines in the file.
  */
 import MarkdownIt from 'markdown-it';
+import { isDiagramInfo } from './diagram';
 import { parseImage } from './image';
 import { newId } from './util';
 
@@ -25,6 +26,7 @@ export type BlockType =
   | 'divider'
   | 'table'
   | 'image'
+  | 'diagram'
   | 'raw';
 
 export interface Block {
@@ -104,7 +106,8 @@ export function parseDoc(input: string, makeId: () => string = newId): ParsedDoc
         segs.push({ start, end, type: 'quote' });
         break;
       case 'fence':
-        segs.push({ start, end, type: 'code' });
+        // A ```mermaid fence is a diagram.
+        segs.push({ start, end, type: isDiagramInfo(t.info) ? 'diagram' : 'code' });
         break;
       case 'hr':
         segs.push({ start, end, type: 'divider' });

@@ -1,5 +1,6 @@
 /** The "/" menu: type "/" in a block, pick a block type. Styled like VS Code's suggest widget. */
 import type { Block, BlockType } from '../src/shared/blocks';
+import type { DiagramKind } from '../src/shared/diagram';
 import { fold } from '../src/shared/util';
 import { caretRect, h } from './dom';
 import { applySlash } from './edit';
@@ -10,6 +11,8 @@ interface Item {
   hint: string;
   icon: string;
   keys: string;
+  /** Diagram items: which kind of diagram to start from. */
+  diagram?: DiagramKind;
 }
 
 const ITEMS: Item[] = [
@@ -21,9 +24,17 @@ const ITEMS: Item[] = [
   { type: 'numbered', label: 'Numbered list', hint: 'A list with numbers', icon: '1.', keys: 'numbered ordered list ol numara sirali liste' },
   { type: 'todo', label: 'To-do list', hint: 'Track tasks with checkboxes', icon: '☑', keys: 'todo task checkbox check yapilacak gorev' },
   { type: 'image', label: 'Image', hint: 'Upload or embed with a link', icon: '\u{1F5BC}\uFE0E', keys: 'image picture photo img resim gorsel fotograf' },
+  { type: 'diagram', diagram: 'flowchart', label: 'Diagram', hint: 'A flowchart you draw (Mermaid)', icon: '◇', keys: 'diagram flowchart flow chart graph mermaid diyagram akis semasi' },
   { type: 'table', label: 'Table', hint: 'A Markdown table', icon: '▦', keys: 'table grid tablo' },
   { type: 'quote', label: 'Quote', hint: 'Capture a quote', icon: '❝', keys: 'quote blockquote alinti' },
   { type: 'code', label: 'Code', hint: 'A code block', icon: '</>', keys: 'code snippet fence kod' },
+  { type: 'diagram', diagram: 'sequence', label: 'Sequence diagram', hint: 'Messages between participants', icon: '⇄', keys: 'sequence diagram mermaid uml sira diyagram' },
+  { type: 'diagram', diagram: 'class', label: 'Class diagram', hint: 'Classes and their relations', icon: '▤', keys: 'class diagram mermaid uml sinif diyagram' },
+  { type: 'diagram', diagram: 'state', label: 'State diagram', hint: 'States and transitions', icon: '◎', keys: 'state machine diagram mermaid durum diyagram' },
+  { type: 'diagram', diagram: 'er', label: 'ER diagram', hint: 'Entities and relationships', icon: '⊞', keys: 'er entity relationship database diagram mermaid veritabani' },
+  { type: 'diagram', diagram: 'gantt', label: 'Gantt chart', hint: 'A plan on a timeline', icon: '▦', keys: 'gantt chart timeline plan schedule mermaid zaman plani' },
+  { type: 'diagram', diagram: 'mindmap', label: 'Mind map', hint: 'Ideas around a centre', icon: '✺', keys: 'mind map mindmap mermaid zihin haritasi' },
+  { type: 'diagram', diagram: 'pie', label: 'Pie chart', hint: 'Shares of a whole', icon: '◔', keys: 'pie chart mermaid pasta grafik' },
   { type: 'divider', label: 'Divider', hint: 'Separate sections', icon: '—', keys: 'divider separator hr line rule ayirici cizgi' },
 ];
 
@@ -121,7 +132,7 @@ function choose(it: Item): void {
   const text = ta.value.slice(0, slashPos) + ta.value.slice(ta.selectionStart);
   const id = blockId;
   close();
-  applySlash(id, it.type, text);
+  applySlash(id, it.type, text, it.diagram ? { diagram: it.diagram } : {});
 }
 
 /** Keys while the menu is open; true = handled. */

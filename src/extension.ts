@@ -30,6 +30,8 @@ export function activate(context: vscode.ExtensionContext): void {
       if (target) void vscode.commands.executeCommand('vscode.openWith', target, VIEW_TYPE);
     }),
 
+    // Internal (not in the palette): for the VS Code test.
+    vscode.commands.registerCommand('mdBlocks._diagramStatus', () => BlockEditorProvider.diagramStatus),
     vscode.commands.registerCommand('mdBlocks.chooseAssetsFolder', (uri?: vscode.Uri) => provider.chooseAssetsFolder(uri)),
 
     vscode.workspace.onDidRenameFiles((e) => {

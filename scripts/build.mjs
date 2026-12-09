@@ -22,6 +22,8 @@ const builds = [
   { entryPoints: [`${root}src/extension.ts`], outfile: `${root}dist/extension.js`, platform: 'node', format: 'cjs', external: ['vscode'], target: 'node18' },
   { entryPoints: [`${root}webview/main.ts`], outfile: `${root}dist/webview.js`, platform: 'browser', format: 'iife', target: 'chrome114' },
   { entryPoints: [`${root}dev/harness.ts`], outfile: `${root}dist/dev/harness.js`, platform: 'browser', format: 'iife', target: 'chrome114' },
+  // The diagram engine (Mermaid + Visimer): its own file, loaded by the webview only when needed.
+  { entryPoints: [`${root}webview/diagram-lib.ts`], outfile: `${root}dist/diagram.js`, platform: 'browser', format: 'iife', target: 'chrome114', minify: true, sourcemap: false, logLevel: 'warning' },
 ].map((o) => ({ bundle: true, sourcemap: true, logLevel: 'info', ...o }));
 
 copy();

@@ -101,6 +101,37 @@ export async function run(): Promise<void> {
         readFileSync(path.join(dir, 'pics', 'same.png')).equals(Buffer.from([7])) &&
         readFileSync(path.join(dir, 'pics', 'same-1.png')).equals(Buffer.from([8])),
     );
+
+    // A diagram: the file opens, the webview registers a diagram block, nothing in the file changes.
+    const dgFile = path.join(dir, 'diagram.md');
+    const dgText = '# D\n\n```mermaid\nflowchart TD\n  A --> B\n```\n';
+    writeFileSync(dgFile, dgText);
+    await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(dgFile), 'mdBlocks.editor');
+    await until('diagram block registered', () => {
+      for (const f of readdirSync(path.join(store, 'files'))) {
+        const m = JSON.parse(readFileSync(path.join(store, 'files', f), 'utf8')) as { anchors: { type: string }[] };
+        if (m.anchors.some((x) => x.type === 'diagram')) return true;
+      }
+      return undefined;
+    });
+    let status: { ok: boolean; error?: string } | undefined;
+    for (let i = 0; i < 150 && !status; i++) {
+      status = await vscode.commands.executeCommand<{ ok: boolean; error?: string } | undefined>('mdBlocks._diagramStatus');
+      if (!status) await wait(100);
+    }
+    ok(`the diagram engine loads in the webview (${status ? (status.ok ? 'ok' : status.error) : 'no status'})`, !!status?.ok);
+    await wait(500);
+    ok('a diagram file opens unchanged', readFileSync(dgFile, 'utf8') === dgText);
+
+    // Ctrl+Z on the diagram canvas runs VS Code's undo command for the custom editor's document.
+    const dgDoc = vscode.workspace.textDocuments.find((d) => d.uri.fsPath === dgFile)!;
+    const add = new vscode.WorkspaceEdit();
+    add.insert(dgDoc.uri, new vscode.Position(0, 0), 'x');
+    await vscode.workspace.applyEdit(add);
+    await wait(300);
+    await vscode.commands.executeCommand('undo');
+    await wait(500);
+    ok('the undo command reverts an edit while MD Blocks is the active editor', dgDoc.getText() === dgText);
   } catch (e) {
     // A timeout or an error is a failure too (not only a failed check).
     if (!String(e).includes('\n')) out.push(`FAIL ${e instanceof Error ? e.message : String(e)}`);

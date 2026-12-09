@@ -34,6 +34,14 @@ Bu bir **paragraf**; içinde `kod` ve bir [bağlantı](https://example.com) var.
 const x: number = 42;
 ```
 
+```mermaid
+flowchart LR
+    %% a comment that must survive edits
+    A[Fikir] --> B{Uygun mu?}
+    B -- Evet --> C[Yap]
+    B -- Hayır --> D[Bırak]
+```
+
 ---
 
 Son paragraf.

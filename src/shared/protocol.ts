@@ -5,6 +5,7 @@ import type { Block } from './blocks';
 export interface BlockAttrs {
   color?: string;
   table?: TableAttrs;
+  diagram?: { height?: number };
 }
 
 export interface TableAttrs {
@@ -55,6 +56,11 @@ export type ToExtension =
   | { type: 'ready' }
   | { type: 'image'; id: string; source: ImageSource }
   | { type: 'assetsFolder' }
+  /** Ctrl+Z / Ctrl+Y where the webview would otherwise handle it itself (the diagram canvas). */
+  | { type: 'undo' }
+  | { type: 'redo' }
+  /** Whether the diagram engine loaded (shown to the user when it didn't; read by the VS Code test). */
+  | { type: 'diagramStatus'; ok: boolean; error?: string }
   | { type: 'edit'; blocks: Block[] }
   | { type: 'attrs'; id: string; attrs: BlockAttrs | null }
   | { type: 'view'; view: ViewState }
