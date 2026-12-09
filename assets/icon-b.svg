@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <g fill="#D05D3C">
+    <!-- page frame, like the TMG mark -->
+    <path fill-rule="evenodd" d="M120 80 H880 Q920 80 920 120 V880 Q920 920 880 920 H120 Q80 920 80 880 V120 Q80 80 120 80 Z
+             M170 170 V830 H830 V170 Z"/>
+    <!-- heading block -->
+    <rect x="240" y="240" width="520" height="120" rx="12"/>
+    <!-- table: 3 x 3 cells, title row solid -->
+    <rect x="240" y="430" width="160" height="90" rx="10"/>
+    <rect x="420" y="430" width="160" height="90" rx="10"/>
+    <rect x="600" y="430" width="160" height="90" rx="10"/>
+    <rect x="240" y="540" width="160" height="90" rx="10" opacity=".55"/>
+    <rect x="420" y="540" width="160" height="90" rx="10" opacity=".55"/>
+    <rect x="600" y="540" width="160" height="90" rx="10" opacity=".55"/>
+    <rect x="240" y="650" width="160" height="90" rx="10" opacity=".55"/>
+    <rect x="420" y="650" width="160" height="90" rx="10" opacity=".55"/>
+    <rect x="600" y="650" width="160" height="90" rx="10" opacity=".55"/>
+  </g>
+</svg>

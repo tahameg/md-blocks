@@ -60,4 +60,4 @@ Press `F5` in this folder to open a VS Code window with the extension loaded. Na
 
 ## Releases
 
-Every push to `master` runs `.github/workflows/release.yml`. It runs the tests and computes the next version: the last `v*` tag's patch + 1, or `package.json`'s version when you raise it there for a minor or major release. It then publishes to the VS Code Marketplace (secret `VSCE_PAT`), Open VSX (secret `OVSX_PAT`), and a GitHub release with the `.vsix`. If a store's token is not set, the workflow skips it with a warning.
+Every push to `master` runs `.github/workflows/release.yml`. It runs the tests and computes the next version: the last `v*` tag's patch + 1, or `package.json`'s version when you raise it there for a minor or major release. It then publishes to the VS Code Marketplace through trusted publishing (no token: the `tahameg` publisher allows this repository's `release.yml`), to Open VSX (secret `OVSX_PAT`, skipped with a warning while it is not set), and to a GitHub release with the `.vsix`.

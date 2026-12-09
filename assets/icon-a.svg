@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <g fill="#D05D3C">
+    <!-- drag handle -->
+    <circle cx="105" cy="190" r="34"/><circle cx="185" cy="190" r="34"/>
+    <circle cx="105" cy="280" r="34"/><circle cx="185" cy="280" r="34"/>
+    <!-- heading block -->
+    <rect x="260" y="150" width="660" height="170" rx="22"/>
+    <!-- text lines -->
+    <rect x="260" y="390" width="660" height="80" rx="18"/>
+    <rect x="260" y="530" width="440" height="80" rx="18"/>
+    <!-- table: title row solid, cells -->
+    <rect x="260" y="680" width="660" height="80" rx="14"/>
+    <rect x="260" y="790" width="200" height="80" rx="14" opacity=".55"/>
+    <rect x="490" y="790" width="200" height="80" rx="14" opacity=".55"/>
+    <rect x="720" y="790" width="200" height="80" rx="14" opacity=".55"/>
+  </g>
+</svg>

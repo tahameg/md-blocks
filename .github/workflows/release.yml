@@ -1,6 +1,7 @@
 # Every push to master: test, build, give it the next version, publish to the VS Code Marketplace
-# and Open VSX (each only if its token is set), tag it and attach the .vsix to a GitHub release.
-# Secrets: VSCE_PAT (Azure DevOps token, scope Marketplace › Manage), OVSX_PAT (open-vsx.org token).
+# and Open VSX, tag it and attach the .vsix to a GitHub release.
+# Marketplace: trusted publishing (OIDC), no token; the publisher "tahameg" has a policy that allows
+# this repository's release.yml. Open VSX: secret OVSX_PAT (open-vsx.org token), skipped while unset.
 name: Release
 
 on:
@@ -14,6 +15,7 @@ concurrency:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
@@ -43,11 +45,7 @@ jobs:
         run: npm run package
 
       - name: Publish to the VS Code Marketplace
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: |
-          if [ -z "$VSCE_PAT" ]; then echo "::warning::VSCE_PAT is not set: Marketplace skipped"; exit 0; fi
-          npx vsce publish --packagePath md-blocks.vsix --skip-duplicate
+        run: npx vsce publish --oidc --packagePath md-blocks.vsix --skip-duplicate
 
       - name: Publish to Open VSX
         env:
