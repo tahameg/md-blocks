@@ -30,7 +30,7 @@ for (const s of menus.submenus) {
 }
 for (const m of menus.commands) {
   for (const [section, group] of Object.entries(m.sections ?? {})) {
-    webviewMenu.push({ command: `mdBlocks.menu.${m.action}`, group, when: `${WEBVIEW} && webviewSection == '${section}'` });
+    webviewMenu.push({ command: `mdBlocks.menu.${m.action}`, group, when: `${WEBVIEW} && webviewSection == '${section}'${m.when ? ` && ${m.when}` : ''}` });
   }
 }
 c.submenus = menus.submenus.map((s) => ({ id: s.id, label: s.label }));

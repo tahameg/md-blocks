@@ -20,6 +20,7 @@ const ITEMS: Item[] = [
   { type: 'bullet', label: 'Bulleted list', hint: 'A simple list', icon: '•', keys: 'bullet list unordered ul madde liste' },
   { type: 'numbered', label: 'Numbered list', hint: 'A list with numbers', icon: '1.', keys: 'numbered ordered list ol numara sirali liste' },
   { type: 'todo', label: 'To-do list', hint: 'Track tasks with checkboxes', icon: '☑', keys: 'todo task checkbox check yapilacak gorev' },
+  { type: 'image', label: 'Image', hint: 'Upload or embed with a link', icon: '\u{1F5BC}\uFE0E', keys: 'image picture photo img resim gorsel fotograf' },
   { type: 'table', label: 'Table', hint: 'A Markdown table', icon: '▦', keys: 'table grid tablo' },
   { type: 'quote', label: 'Quote', hint: 'Capture a quote', icon: '❝', keys: 'quote blockquote alinti' },
   { type: 'code', label: 'Code', hint: 'A code block', icon: '</>', keys: 'code snippet fence kod' },

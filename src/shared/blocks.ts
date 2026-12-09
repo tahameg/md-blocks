@@ -6,6 +6,7 @@
  * edit to one block changes only that block's lines in the file.
  */
 import MarkdownIt from 'markdown-it';
+import { parseImage } from './image';
 import { newId } from './util';
 
 export type BlockType =
@@ -23,6 +24,7 @@ export type BlockType =
   | 'code'
   | 'divider'
   | 'table'
+  | 'image'
   | 'raw';
 
 export interface Block {
@@ -91,9 +93,13 @@ export function parseDoc(input: string, makeId: () => string = newId): ParsedDoc
       case 'heading_open':
         segs.push({ start, end, type: t.tag as BlockType });
         break;
-      case 'paragraph_open':
-        segs.push({ start, end, type: 'paragraph' });
+      case 'paragraph_open': {
+        // A paragraph that is exactly one inline image is an image block.
+        const kids = tokens[i + 1]?.children ?? [];
+        const image = end - start === 1 && kids.length === 1 && kids[0]!.type === 'image' && !!parseImage(lines[start] ?? '');
+        segs.push({ start, end, type: image ? 'image' : 'paragraph' });
         break;
+      }
       case 'blockquote_open':
         segs.push({ start, end, type: 'quote' });
         break;
@@ -174,9 +180,12 @@ export function parseDoc(input: string, makeId: () => string = newId): ParsedDoc
   return { lead, blocks, eol };
 }
 
-/** Blocks that write nothing: an empty paragraph (Notion's empty line) is only in the editor. */
+/**
+ * Blocks that write nothing: an empty paragraph (Notion's empty line) and an image block that has no
+ * image yet are only in the editor.
+ */
 export function isEmptyBlock(b: Block): boolean {
-  return (b.type === 'paragraph' || b.type === 'raw') && b.src.trim() === '';
+  return (b.type === 'paragraph' || b.type === 'raw' || b.type === 'image') && b.src.trim() === '';
 }
 
 function listKind(b: Block): string | null {
