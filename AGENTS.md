@@ -12,6 +12,10 @@ comments, docs and the extension's UI are English. Keep documents plain and shor
    (sizes, colours…) goes to the local store, never into the file.
 2. **Every change goes through a pull request** (master is protected, §5). Work on a branch
    (`feature/…`, `fix/…`, `docs/…`), one commit per finished piece, tests green before each commit.
+   **Branch from `origin/master`, never from another unmerged branch.** PRs are squash-merged, so a
+   branch built on another one conflicts with master once that one is merged. If a stack can't be
+   avoided, after the base PR is merged replay only your own commits:
+   `git rebase --onto origin/master <last commit of the base branch> <your branch>`.
 3. **Merging a PR publishes a new version** to the Marketplace and Open VSX. Don't merge without the
    owner's go-ahead (asking "merge?" is fine; the owner can merge without review).
 4. Green before hand-off: `npm run typecheck`, `npm test`, `npm run package`; for UI changes also
@@ -32,8 +36,13 @@ comments, docs and the extension's UI are English. Keep documents plain and shor
     blank line otherwise); set it undefined when a block's neighbour or type changes.
   - `codec.ts` — block source ⇄ the text the user edits (markers stripped), turn-into, todos, code fences.
   - `table.ts` — GFM tables ⇄ model; unchanged rows keep their exact line, aligned tables stay aligned.
+  - `image.ts` — image blocks: a paragraph that is exactly one `![alt](url "title")`; URL / caption
+    edits keep the rest of the source. `diagram.ts` — a ```` ```mermaid ```` fence is a `diagram`
+    block; templates for `/diagram`, `/sequence`, ….
   - `reconcile.ts` — stable block ids without ids in the file: anchors (type, hash, first line) +
     position. `protocol.ts` — messages and `BlockAttrs` (viewer-only data).
+- `src/assets.ts` — the assets folder for images: per workspace folder, always inside it, kept in
+  the `mdBlocks.assetsFolder` setting; copies never overwrite (`name-1.png`), one at a time.
 - `src/store.ts` — the local database: JSON files in VS Code's global storage
   (`index.json` + `files/<id>.json`). A file is found by path, then inode (moved outside VS Code),
   then content (block hashes). Anchors are saved on document save; attrs immediately.
@@ -41,7 +50,14 @@ comments, docs and the extension's UI are English. Keep documents plain and shor
   `edit.ts` (textarea editing, Notion keys, Markdown shortcuts), `slash.ts` (the `/` menu),
   `table.ts` (Excel-like grid: row numbers, hover, select, edit, resize, TSV paste, menu actions),
   `ops.ts` (block operations), `main.ts` (messages, mouse, drag and drop, keyboard, menu dispatch),
+  `image.ts` (upload / link panel, paste and drop of images), `diagram.ts` (diagram blocks: a
+  Visimer canvas over Mermaid plus a code tab; canvas Ctrl+Z goes to VS Code's undo),
   `style.css` (VS Code theme variables only).
+- `webview/diagram-lib.ts` → `dist/diagram.js` (Mermaid 11 + Visimer, ~3.5 MB): a separate bundle the
+  webview loads with the page's nonce only when a diagram is shown (`<body data-diagram-src>`).
+  Visimer 1.2.0 quirks handled in `diagram.ts`: the engine always gets a final newline (else deletes
+  throw "Overlapping text edits"); "+" uses the canvas's private `pendingEditEntity`. KaTeX is
+  overridden in package.json (security fix) — check the override when Mermaid is upgraded.
 - **Native context menus**: `menus.json` → `scripts/gen-menus.mjs` writes package.json's
   `contributes` (`webview/context` + submenus) on every build. Elements carry `data-vscode-context`
   (`webviewSection`: block / tableHeader / tableRow / tableCell / tableCorner / text). Commands are
@@ -89,10 +105,13 @@ tests → version → package → VS Code Marketplace → Open VSX → git tag +
 
 ## 6. Open items
 
-- Open VSX: 0.1.2 was "Under review" on 2026-12-09; namespace ownership claim:
-  https://github.com/EclipseFdn/open-vsx.org/issues/16991.
+- Open VSX: namespace `tahameg` verified (claim closed 2026-12-09); the release workflow's
+  `create-namespace` step is no longer needed.
 - Not used any more, can be removed by the owner: secret `VSCE_PAT`, the Azure DevOps token
   "md-blocks publish" (org `tahamgokdemir`), the Azure free subscription.
-- Not verified in a real VS Code window: native menus, the ⋮⋮ click menu, Ctrl+Z after webview edits.
+- Not verified in a real VS Code window: native menus, the ⋮⋮ click menu, Ctrl+Z after webview edits,
+  image file / folder dialogs, image drops (Shift) and Ctrl+V, diagram canvas gestures and Ctrl+Z.
+- After installing a new `.vsix` over the same version, reload the window (the old extension code
+  keeps running; diagrams then say "reload the window").
 - Ideas not built yet: Tab / Shift+Tab nesting for list items, marquee selection of blocks, code
   syntax highlighting, Turkish UI strings.
