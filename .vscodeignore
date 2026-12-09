@@ -2,3 +2,6 @@
 !dist/**
 !package.json
 !README.md
+dist/dev/**
+dist/test/**
+dist/**/*.map
