@@ -35,3 +35,10 @@ npm run package        # md-blocks.vsix
 
 F5 in this folder opens a VS Code window with the extension loaded. Native menus are defined in
 `menus.json`; edit that, not the generated parts of `package.json`.
+
+## Releases
+
+Every push to `master` runs `.github/workflows/release.yml`: tests, then the next version (the last
+`v*` tag's patch + 1, or `package.json`'s version when you raise it there for a minor / major), then
+the VS Code Marketplace (secret `VSCE_PAT`), Open VSX (secret `OVSX_PAT`) and a GitHub release with
+the `.vsix`. A store whose token isn't set is skipped with a warning.

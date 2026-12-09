@@ -1,0 +1,67 @@
+# Every push to master: test, build, give it the next version, publish to the VS Code Marketplace
+# and Open VSX (each only if its token is set), tag it and attach the .vsix to a GitHub release.
+# Secrets: VSCE_PAT (Azure DevOps token, scope Marketplace › Manage), OVSX_PAT (open-vsx.org token).
+name: Release
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Version
+        id: version
+        run: |
+          v=$(node scripts/next-version.mjs)
+          npm version "$v" --no-git-tag-version --allow-same-version
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Package
+        run: npm run package
+
+      - name: Publish to the VS Code Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "$VSCE_PAT" ]; then echo "::warning::VSCE_PAT is not set: Marketplace skipped"; exit 0; fi
+          npx vsce publish --packagePath md-blocks.vsix --skip-duplicate
+
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then echo "::warning::OVSX_PAT is not set: Open VSX skipped"; exit 0; fi
+          npx ovsx create-namespace "$(node -p 'require("./package.json").publisher')" || true
+          npx ovsx publish md-blocks.vsix --skip-duplicate
+
+      - name: Tag and GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.version.outputs.version }}
+        run: |
+          git tag "v$V"
+          git push origin "v$V"
+          gh release create "v$V" md-blocks.vsix --title "v$V" --generate-notes

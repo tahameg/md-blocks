@@ -12,3 +12,4 @@ menus.json
 tsconfig.json
 *.vsix
 .gitignore
+.github/**
