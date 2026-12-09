@@ -897,5 +897,8 @@
   "galleryBanner": {
     "color": "#1F1F1F",
     "theme": "dark"
+  },
+  "overrides": {
+    "katex": "0.18.11"
   }
 }

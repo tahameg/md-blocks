@@ -10,7 +10,7 @@ import type { BlockAttrs, ToExtension, ToWebview } from '../src/shared/protocol'
 const params = new URLSearchParams(location.search);
 // Like VS Code: the theme kind on the body, and where the diagram engine is.
 document.body.classList.add('vscode-dark');
-document.body.dataset.diagramSrc = '../diagram.js';
+document.body.dataset.diagramSrc = new URL('../diagram.js', location.href).href;
 const docFile = params.get('doc') ?? 'sample.md';
 // Demo mode (?clean): no dev panel and a visible pointer, for recording GIFs.
 if (params.has('clean')) {

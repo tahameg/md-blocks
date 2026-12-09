@@ -8,7 +8,7 @@ import type { Block } from '../src/shared/blocks';
 import { blockText, setBlockText } from '../src/shared/codec';
 import type { DiagramLib } from './diagram-lib';
 import { h } from './dom';
-import { S, byId, commit, post, render, setAttrs } from './state';
+import { S, byId, commit, flushCommit, post, render, setAttrs } from './state';
 
 type Editor = InstanceType<DiagramLib['MermaidWysiwygEditor']>;
 type View = InstanceType<DiagramLib['MermaidCanvasView']>;
@@ -128,6 +128,7 @@ export function buildDiagram(b: Block, body: HTMLElement): void {
       if (!mod || (k !== 'z' && k !== 'y') || !t.closest('.dg-canvas') || t.isContentEditable) return;
       e.preventDefault();
       e.stopPropagation();
+      flushCommit(); // the last canvas change must be in the file before it is undone
       post({ type: k === 'y' || e.shiftKey ? 'redo' : 'undo' });
     },
     true,
@@ -181,7 +182,8 @@ async function mount(id: string, inst: Instance, canvas: HTMLElement, status: HT
       const code = fromEngine(full);
       blk.src = setBlockText(blk, code);
       inst.code.value = code;
-      commit(origin === 'code');
+      // Debounced: a label typed on the canvas (committed live) becomes one edit, one undo step.
+      commit(true);
     }),
     view.on('toolChange', (t) => connect.classList.toggle('active', t === 'connect')),
   );
@@ -214,10 +216,11 @@ function wireCode(id: string, inst: Instance): void {
 function setMode(id: string, code: boolean): void {
   if (code) codeMode.add(id);
   else codeMode.delete(id);
-  // The render key changed: the block is rebuilt in the new mode.
+  // The render key changed: the block is rebuilt in the new mode. Not selected (a Backspace right
+  // after would delete the whole diagram); the code gets the focus.
   S.selected.clear();
-  if (byId(id)) S.selected.add(id);
   render();
+  if (code) instances.get(id)?.code.focus();
 }
 
 /** After every render: follow source changes from outside, drop instances of removed blocks. */

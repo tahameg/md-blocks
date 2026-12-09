@@ -224,6 +224,7 @@ class Session {
       }
       case 'undo':
       case 'redo':
+        await this.writes; // the edit being undone must have reached the document
         await vscode.commands.executeCommand(m.type);
         break;
       case 'assetsFolder':

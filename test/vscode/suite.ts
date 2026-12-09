@@ -116,6 +116,16 @@ export async function run(): Promise<void> {
     });
     await wait(1500);
     ok('a diagram file opens unchanged', readFileSync(dgFile, 'utf8') === dgText);
+
+    // Ctrl+Z on the diagram canvas runs VS Code's undo command for the custom editor's document.
+    const dgDoc = vscode.workspace.textDocuments.find((d) => d.uri.fsPath === dgFile)!;
+    const add = new vscode.WorkspaceEdit();
+    add.insert(dgDoc.uri, new vscode.Position(0, 0), 'x');
+    await vscode.workspace.applyEdit(add);
+    await wait(300);
+    await vscode.commands.executeCommand('undo');
+    await wait(500);
+    ok('the undo command reverts an edit while MD Blocks is the active editor', dgDoc.getText() === dgText);
   } catch (e) {
     // A timeout or an error is a failure too (not only a failed check).
     if (!String(e).includes('\n')) out.push(`FAIL ${e instanceof Error ? e.message : String(e)}`);
