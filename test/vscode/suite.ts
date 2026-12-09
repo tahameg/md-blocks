@@ -37,7 +37,8 @@ export async function run(): Promise<void> {
     ok('opens in the MD Blocks editor', tab?.input instanceof vscode.TabInputCustom && tab.input.viewType === 'mdBlocks.editor');
 
     // The webview says "ready" → the extension stores the block anchors.
-    const store = path.join(process.env.MDB_USER_DATA!, 'User', 'globalStorage', 'local.md-blocks');
+    const pkg = JSON.parse(readFileSync(path.join(__dirname, '..', '..', 'package.json'), 'utf8')) as { publisher: string; name: string };
+    const store = path.join(process.env.MDB_USER_DATA!, 'User', 'globalStorage', `${pkg.publisher}.${pkg.name}`);
     const meta = await until('anchors stored (webview loaded)', () => {
       const files = path.join(store, 'files');
       if (!existsSync(files)) return undefined;
@@ -73,6 +74,10 @@ export async function run(): Promise<void> {
     await wait(500);
     const index2 = JSON.parse(readFileSync(path.join(store, 'index.json'), 'utf8')) as { files: Record<string, { path: string }> };
     ok('rename moves the entry', Object.values(index2.files).some((e) => e.path === renamed.fsPath));
+  } catch (e) {
+    // A timeout or an error is a failure too (not only a failed check).
+    if (!String(e).includes('\n')) out.push(`FAIL ${e instanceof Error ? e.message : String(e)}`);
+    throw e;
   } finally {
     writeFileSync(path.join(dir, 'result.txt'), out.join('\n') + '\n');
   }
