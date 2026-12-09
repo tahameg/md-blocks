@@ -264,8 +264,13 @@ function imageSlotAt(t: EventTarget | null) {
   return wantsImage(b) ? b : undefined;
 }
 
+/** A drag that started in this page (a link, selected text): not an image from outside. */
+let innerDrag = false;
+document.addEventListener('dragstart', () => (innerDrag = true), true);
+document.addEventListener('dragend', () => (innerDrag = false), true);
+
 app.addEventListener('dragover', (e) => {
-  if (!dragIds.length && isExternalDrag(e.dataTransfer)) {
+  if (!dragIds.length && !innerDrag && isExternalDrag(e.dataTransfer)) {
     // Files from outside: an image goes into an empty image block, or between blocks.
     e.preventDefault();
     e.dataTransfer!.dropEffect = 'copy';
@@ -294,7 +299,7 @@ app.addEventListener('dragleave', (e) => {
 });
 
 app.addEventListener('drop', (e) => {
-  if (!dragIds.length && isExternalDrag(e.dataTransfer)) {
+  if (!dragIds.length && !innerDrag && isExternalDrag(e.dataTransfer)) {
     e.preventDefault();
     indicator.remove();
     document.querySelectorAll('.img-panel.drop').forEach((el) => el.classList.remove('drop'));
@@ -428,21 +433,21 @@ document.addEventListener('cut', (e) => {
 document.addEventListener('paste', (e) => {
   if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl')) return;
   const files = imageFiles(e.clipboardData);
-  if (files.length) {
-    // Images: into the selected empty image block, or new image blocks below the selection.
+  const text = e.clipboardData?.getData('text/plain');
+  const ids = selectedIds();
+  const last = byId(ids[ids.length - 1]);
+  const slot = ids.length === 1 && wantsImage(last) ? last : undefined;
+  if (files.length && (slot || !text)) {
+    // Images: into the selected empty image block, or new image blocks below the selection
+    // (text wins when the clipboard has both, as from Word or Excel).
     e.preventDefault();
-    const ids = selectedIds();
-    const last = byId(ids[ids.length - 1]);
-    const slot = ids.length === 1 && wantsImage(last) ? last : undefined;
     addImages(files.map((file) => ({ file })), slot, after(last));
     return;
   }
-  const text = e.clipboardData?.getData('text/plain');
   if (!text) return;
   e.preventDefault();
   const blocks = blocksFromMarkdown(text);
-  const ids = selectedIds();
-  insertAfter(byId(ids[ids.length - 1]), ...blocks);
+  insertAfter(last, ...blocks);
   commit();
   S.selected = new Set(blocks.map((b) => b.id));
   render();

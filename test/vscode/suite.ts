@@ -89,6 +89,13 @@ export async function run(): Promise<void> {
     const u3 = await assets.add(notes, 'my pic.png', new Uint8Array([1, 2, 3]));
     ok(`image urls relative to the file (${u1}, ${u2}, ${u3})`, u1 === '../pics/my%20pic.png' && u2 === '../pics/my%20pic-1.png' && u3 === u1);
     ok('image bytes copied', readFileSync(path.join(dir, 'pics', 'my pic-1.png')).equals(Buffer.from([4, 5])));
+    const [c1, c2] = await Promise.all([assets.add(notes, 'same.png', new Uint8Array([7])), assets.add(notes, 'same.png', new Uint8Array([8]))]);
+    ok(
+      `images added at once get their own files (${c1}, ${c2})`,
+      c1 !== c2 &&
+        readFileSync(path.join(dir, 'pics', 'same.png')).equals(Buffer.from([7])) &&
+        readFileSync(path.join(dir, 'pics', 'same-1.png')).equals(Buffer.from([8])),
+    );
   } catch (e) {
     // A timeout or an error is a failure too (not only a failed check).
     if (!String(e).includes('\n')) out.push(`FAIL ${e instanceof Error ? e.message : String(e)}`);

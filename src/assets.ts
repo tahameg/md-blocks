@@ -19,6 +19,11 @@ interface Scope {
 }
 
 export class Assets {
+  /** The folder dialog that is open (several images at once ask only once). */
+  private asking: Promise<vscode.Uri | undefined> | undefined;
+  /** Copies run one after the other, so two files never get the same free name. */
+  private copies: Promise<unknown> = Promise.resolve();
+
   constructor(private readonly state: vscode.Memento) {}
 
   private scope(doc: vscode.Uri): Scope | undefined {
@@ -50,7 +55,12 @@ export class Assets {
   }
 
   /** Asks for the assets folder (first image, or "change"). Undefined = cancelled. */
-  async choose(doc: vscode.Uri): Promise<vscode.Uri | undefined> {
+  choose(doc: vscode.Uri): Promise<vscode.Uri | undefined> {
+    this.asking ??= this.ask(doc).finally(() => (this.asking = undefined));
+    return this.asking;
+  }
+
+  private async ask(doc: vscode.Uri): Promise<vscode.Uri | undefined> {
     const s = this.scope(doc);
     if (!s) {
       void vscode.window.showWarningMessage('MD Blocks: save the file first, then add images.');
@@ -87,9 +97,14 @@ export class Assets {
   async add(doc: vscode.Uri, name: string, bytes: Uint8Array): Promise<string | undefined> {
     const dir = await this.ensure(doc);
     if (!dir) return undefined;
-    await vscode.workspace.fs.createDirectory(dir);
-    const target = await freeName(dir, cleanName(name), bytes);
-    await vscode.workspace.fs.writeFile(target, bytes);
+    const write = this.copies.then(async () => {
+      await vscode.workspace.fs.createDirectory(dir);
+      const uri = await freeName(dir, cleanName(name), bytes);
+      await vscode.workspace.fs.writeFile(uri, bytes);
+      return uri;
+    });
+    this.copies = write.catch(() => undefined);
+    const target = await write;
     const rel = path.relative(path.dirname(doc.fsPath), target.fsPath).split(path.sep).join('/');
     return pathToUrl(rel);
   }
