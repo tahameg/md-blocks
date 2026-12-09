@@ -4,6 +4,7 @@ import { blockText, listNumber, newBlockSrc, setBlockText, setTodoChecked, todoC
 import { autosize, ctx, onFirstLine, onLastLine } from './dom';
 import { blocksFromMarkdown, insertAfter, insertAt, makeBlock, moveBlocks, removeBlocks, selectOnly } from './ops';
 import { S, byId, commit, flushCommit, indexOf, nextOf, prevOf, render, typeChanged } from './state';
+import { addImages, imageFiles } from './image';
 import * as slash from './slash';
 import { startCellEdit } from './table';
 
@@ -327,6 +328,17 @@ function backspaceAtStart(b: Block, val: string): boolean {
 function onPaste(e: ClipboardEvent, id: string, ta: HTMLTextAreaElement): void {
   const text = e.clipboardData?.getData('text/plain') ?? '';
   const b = byId(id);
+  // An image (and no text): it goes in an image block below (or replaces an empty paragraph).
+  const files = text ? [] : imageFiles(e.clipboardData);
+  if (b && files.length && b.type !== 'code' && b.type !== 'raw') {
+    e.preventDefault();
+    stopEdit();
+    const empty = b.type === 'paragraph' && b.src.trim() === '';
+    const at = indexOf(b.id) + (empty ? 0 : 1);
+    if (empty) removeBlocks([b.id]);
+    addImages(files.map((file) => ({ file })), undefined, at);
+    return;
+  }
   if (!b || !TEXTUAL.has(b.type) || !text.includes('\n')) return;
   const blocks = blocksFromMarkdown(text);
   if (blocks.length < 2) return;
@@ -367,7 +379,11 @@ export function applySlash(id: string, type: BlockType, text: string): void {
   }
   commit();
   S.editing = null;
-  if (type === 'table') {
+  if (type === 'image') {
+    // The block shows its "add an image" panel; selected, so Ctrl+V or a drop fills it.
+    selectOnly(target.id);
+    render();
+  } else if (type === 'table') {
     render();
     startCellEdit(target.id, 'first');
   } else if (type === 'divider') {

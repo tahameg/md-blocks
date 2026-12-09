@@ -20,22 +20,41 @@ export interface ViewState {
   scrollTop?: number;
 }
 
+export interface Settings {
+  pageWidth: number;
+  /** Where added images are copied, as shown to the user (null = not chosen yet). */
+  assets: string | null;
+}
+
 export interface InitMessage {
   type: 'init';
   blocks: Block[];
   attrs: Record<string, BlockAttrs>;
   view: ViewState;
-  settings: { pageWidth: number };
+  settings: Settings;
 }
 
 export type ToWebview =
   | InitMessage
   | { type: 'update'; blocks: Block[] }
   | { type: 'menu'; action: string; ctx: MenuContext }
-  | { type: 'settings'; settings: { pageWidth: number } };
+  | { type: 'settings'; settings: Settings }
+  /** An image for block `id` is in place: `url` goes into the Markdown. No url = cancelled or failed. */
+  | { type: 'image'; id: string; url?: string };
+
+/** Where an image comes from (the extension copies it into the assets folder). */
+export type ImageSource =
+  /** Pick a file with the open dialog. */
+  | { kind: 'pick' }
+  /** Bytes from a paste or a drop (base64). */
+  | { kind: 'data'; name: string; data: string }
+  /** A file dropped from VS Code's explorer. */
+  | { kind: 'uri'; uri: string };
 
 export type ToExtension =
   | { type: 'ready' }
+  | { type: 'image'; id: string; source: ImageSource }
+  | { type: 'assetsFolder' }
   | { type: 'edit'; blocks: Block[] }
   | { type: 'attrs'; id: string; attrs: BlockAttrs | null }
   | { type: 'view'; view: ViewState }

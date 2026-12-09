@@ -26,6 +26,14 @@ const log = document.getElementById('log')!;
 let doc = { lead: '', eol: '\n' as '\n' | '\r\n', blocks: [] as Block[] };
 const attrs: Record<string, BlockAttrs> = JSON.parse(localStorage.getItem('mdb-attrs') ?? '{}');
 const send = (m: ToWebview) => window.postMessage(m, '*');
+// The assets folder (the extension keeps it in the workspace settings).
+let assets: string | null = localStorage.getItem('mdb-assets');
+const settings = () => ({ pageWidth: params.has('clean') ? 760 : 820, assets });
+const setAssets = (a: string) => {
+  assets = a;
+  localStorage.setItem('mdb-assets', a);
+  send({ type: 'settings', settings: settings() });
+};
 
 (window as unknown as { acquireVsCodeApi: () => unknown }).acquireVsCodeApi = () => ({
   getState: () => null,
@@ -39,7 +47,7 @@ const send = (m: ToWebview) => window.postMessage(m, '*');
         // stable ids for the dev page, so stored attrs match
         doc.blocks.forEach((b, i) => (b.id = `blk${i}`));
         out.textContent = text;
-        send({ type: 'init', blocks: doc.blocks, attrs, view: {}, settings: { pageWidth: params.has('clean') ? 760 : 820 } });
+        send({ type: 'init', blocks: doc.blocks, attrs, view: {}, settings: settings() });
         break;
       }
       case 'edit':
@@ -52,6 +60,25 @@ const send = (m: ToWebview) => window.postMessage(m, '*');
         localStorage.setItem('mdb-attrs', JSON.stringify(attrs));
         log.textContent = `attrs ${m.id}: ${JSON.stringify(m.attrs)}`;
         break;
+      case 'image': {
+        // No file dialog here: a picked / dropped file is the sample image; pasted bytes become a blob URL.
+        log.textContent = `image ${m.id}: ${m.source.kind}`;
+        await new Promise((r) => setTimeout(r, 400));
+        // The first image: the extension asks for the folder (here: assets/ is chosen).
+        if (!assets) setAssets('assets/');
+        let url = 'assets/sample.png';
+        if (m.source.kind === 'data') {
+          const bytes = Uint8Array.from(atob(m.source.data), (c) => c.charCodeAt(0));
+          url = URL.createObjectURL(new Blob([bytes]));
+        }
+        send({ type: 'image', id: m.id, url });
+        break;
+      }
+      case 'assetsFolder': {
+        // The extension shows a folder dialog; here it switches between two folders.
+        setAssets(assets === 'assets/' ? 'docs/images/' : 'assets/');
+        break;
+      }
       default:
         log.textContent = JSON.stringify(m);
     }
@@ -61,6 +88,13 @@ const send = (m: ToWebview) => window.postMessage(m, '*');
 (window as unknown as { __text: () => string }).__text = () => serializeDoc(doc);
 
 // ---- a stand-in native context menu ----
+/** The `when` clauses menus.json uses: `key` or `key == 'value'`. */
+function when(clause: string | undefined, context: Record<string, unknown>): boolean {
+  if (!clause) return true;
+  const m = /^(\w+)\s*==\s*'([^']*)'$/.exec(clause);
+  return m ? context[m[1]!] === m[2] : !!context[clause];
+}
+
 let menuEl: HTMLElement | null = null;
 window.addEventListener('mousedown', (e) => {
   if (menuEl && !menuEl.contains(e.target as Node)) {
@@ -88,7 +122,7 @@ window.addEventListener('contextmenu', (e) => {
   const rank = (g: string) => Number(g.split('@')[1] ?? 0);
   const entries: Entry[] = [];
   for (const s of menus.submenus.filter((x) => x.section === section)) {
-    if (s.when === 'blockTextual' && !context.blockTextual) continue;
+    if (!when(s.when, context)) continue;
     const sub = menus.commands
       .filter((x) => 'submenu' in x && x.submenu === s.id)
       .map((c) => ({ label: c.title, action: c.action, group: (c as { group: string }).group }));
@@ -96,7 +130,7 @@ window.addEventListener('contextmenu', (e) => {
   }
   for (const c of menus.commands) {
     const g = 'sections' in c && c.sections ? (c.sections as unknown as Record<string, string | undefined>)[section] : undefined;
-    if (g) entries.push({ label: c.title, group: g, action: c.action });
+    if (g && when((c as { when?: string }).when, context)) entries.push({ label: c.title, group: g, action: c.action });
   }
   entries.sort((x, y) => order(x.group).localeCompare(order(y.group)) || rank(x.group) - rank(y.group));
   const run = (action: string) => {

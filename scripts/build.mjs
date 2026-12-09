@@ -14,6 +14,8 @@ const copy = () => {
   cpSync(`${root}dev/index.html`, `${root}dist/dev/index.html`);
   cpSync(`${root}dev/sample.md`, `${root}dist/dev/sample.md`);
   cpSync(`${root}dev/demo.md`, `${root}dist/dev/demo.md`);
+  mkdirSync(`${root}dist/dev/assets`, { recursive: true });
+  cpSync(`${root}images/icon.png`, `${root}dist/dev/assets/sample.png`);
 };
 
 const builds = [

@@ -8,7 +8,8 @@ import * as vscode from 'vscode';
 import { Block, isEmptyBlock, parseDoc, serializeDoc } from './shared/blocks';
 import { anchorsOf, reconcile } from './shared/reconcile';
 import { hash, minimalDiff } from './shared/util';
-import type { BlockAttrs, MenuContext, ToExtension, ToWebview, ViewState } from './shared/protocol';
+import type { BlockAttrs, ImageSource, MenuContext, Settings, ToExtension, ToWebview, ViewState } from './shared/protocol';
+import { Assets } from './assets';
 import { MetaStore } from './store';
 
 export const VIEW_TYPE = 'mdBlocks.editor';
@@ -19,6 +20,7 @@ export class BlockEditorProvider implements vscode.CustomTextEditorProvider {
   constructor(
     private readonly context: vscode.ExtensionContext,
     private readonly store: MetaStore,
+    private readonly assets: Assets,
   ) {}
 
   async resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): Promise<void> {
@@ -26,7 +28,7 @@ export class BlockEditorProvider implements vscode.CustomTextEditorProvider {
     const roots = [vscode.Uri.joinPath(this.context.extensionUri, 'dist'), docDir, ...(vscode.workspace.workspaceFolders ?? []).map((f) => f.uri)];
     panel.webview.options = { enableScripts: true, localResourceRoots: roots };
     panel.webview.html = this.html(panel.webview, docDir);
-    const session = new Session(document, panel, this.store);
+    const session = new Session(document, panel, this.store, this.assets);
     this.sessions.add(session);
     panel.onDidDispose(() => {
       this.sessions.delete(session);
@@ -45,7 +47,17 @@ export class BlockEditorProvider implements vscode.CustomTextEditorProvider {
   }
 
   settingsChanged(): void {
-    for (const s of this.sessions) s.post({ type: 'settings', settings: settings() });
+    for (const s of this.sessions) s.post({ type: 'settings', settings: s.settings() });
+  }
+
+  /** "Change assets folder": for the active editor's file. */
+  async chooseAssetsFolder(uri?: vscode.Uri): Promise<void> {
+    const doc = uri ?? this.activeUri() ?? [...this.sessions][0]?.document.uri;
+    if (!doc) {
+      void vscode.window.showInformationMessage('MD Blocks: open a Markdown file first.');
+      return;
+    }
+    if (await this.assets.choose(doc)) this.settingsChanged();
   }
 
   private html(webview: vscode.Webview, docDir: vscode.Uri): string {
@@ -76,9 +88,6 @@ export class BlockEditorProvider implements vscode.CustomTextEditorProvider {
   }
 }
 
-function settings() {
-  return { pageWidth: vscode.workspace.getConfiguration('mdBlocks').get<number>('pageWidth', 900) };
-}
 
 class Session {
   private lead = '';
@@ -96,6 +105,7 @@ class Session {
     readonly document: vscode.TextDocument,
     readonly panel: vscode.WebviewPanel,
     private readonly store: MetaStore,
+    private readonly assets: Assets,
   ) {
     this.parse(document.getText(), []);
     this.fileId = this.store.resolve(this.key(), document.uri.scheme === 'file', this.prints());
@@ -137,6 +147,13 @@ class Session {
     void this.panel.webview.postMessage(m);
   }
 
+  settings(): Settings {
+    return {
+      pageWidth: vscode.workspace.getConfiguration('mdBlocks').get<number>('pageWidth', 900),
+      assets: this.assets.label(this.document.uri),
+    };
+  }
+
   private key(): string {
     return this.document.uri.scheme === 'file' ? this.document.uri.fsPath : this.document.uri.toString();
   }
@@ -162,7 +179,7 @@ class Session {
         // Same ids as last time: the stored anchors are matched to the blocks as they are now.
         reconcile(meta.anchors, this.blocks);
         if (!this.document.isDirty) await this.saveAnchors(false);
-        this.post({ type: 'init', blocks: this.blocks, attrs: meta.attrs, view: meta.view, settings: settings() });
+        this.post({ type: 'init', blocks: this.blocks, attrs: meta.attrs, view: meta.view, settings: this.settings() });
         break;
       }
       case 'edit': {
@@ -193,6 +210,33 @@ class Session {
       case 'copy':
         await vscode.env.clipboard.writeText(m.text);
         break;
+      case 'image': {
+        let url: string | undefined;
+        try {
+          url = await this.addImage(m.source);
+        } catch (e) {
+          void vscode.window.showErrorMessage(`MD Blocks: could not add the image: ${e instanceof Error ? e.message : String(e)}`);
+        }
+        this.post({ type: 'image', id: m.id, url });
+        // The first image may have set the assets folder.
+        this.post({ type: 'settings', settings: this.settings() });
+        break;
+      }
+      case 'assetsFolder':
+        if (await this.assets.choose(this.document.uri)) this.post({ type: 'settings', settings: this.settings() });
+        break;
+    }
+  }
+
+  private async addImage(source: ImageSource): Promise<string | undefined> {
+    const doc = this.document.uri;
+    switch (source.kind) {
+      case 'pick':
+        return this.assets.pick(doc);
+      case 'data':
+        return this.assets.add(doc, source.name, Buffer.from(source.data, 'base64'));
+      case 'uri':
+        return this.assets.copy(doc, vscode.Uri.parse(source.uri));
     }
   }
 

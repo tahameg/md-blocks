@@ -140,6 +140,7 @@ export function blockText(b: Block): string {
     case 'code':
       return codeParts(b.src).body.join('\n');
     case 'divider':
+    case 'image':
       return '';
     default:
       return b.src;
@@ -166,6 +167,7 @@ export function setBlockText(b: Block, text: string): string {
       return codeSrc(text, p.info, p);
     }
     case 'divider':
+    case 'image':
       return b.src;
     default:
       return text;
@@ -209,6 +211,8 @@ export function newBlockSrc(type: BlockType, text = '', opts: NewBlockOptions = 
       return '---';
     case 'table':
       return tableToSrc(emptyTable(3, 2));
+    case 'image':
+      return '';
     default:
       return text;
   }
@@ -217,8 +221,8 @@ export function newBlockSrc(type: BlockType, text = '', opts: NewBlockOptions = 
 /** "Turn into": the same text as a block of another type. */
 export function convertSrc(b: Block, type: BlockType): string {
   if (b.type === type) return b.src;
-  if (type === 'table' || type === 'divider') return newBlockSrc(type);
-  const text = b.type === 'table' || b.type === 'divider' ? '' : blockText(b);
+  if (type === 'table' || type === 'divider' || type === 'image') return newBlockSrc(type);
+  const text = b.type === 'table' || b.type === 'divider' || b.type === 'image' ? '' : blockText(b);
   if (type === 'code' && b.type === 'code') return b.src;
   return newBlockSrc(type, text);
 }

@@ -26,6 +26,9 @@
     { "action": "color.pink", "title": "Pink", "submenu": "mdBlocks.color", "group": "2@8" },
     { "action": "color.red", "title": "Red", "submenu": "mdBlocks.color", "group": "2@9" },
 
+    { "action": "image.replace", "title": "Replace image", "sections": { "block": "1_turn@3" }, "when": "blockType == 'image'" },
+    { "action": "image.assetsFolder", "title": "Change assets folder…", "sections": { "block": "1_turn@4" }, "when": "blockType == 'image'" },
+
     { "action": "block.insertBelow", "title": "Add block below", "sections": { "block": "2_edit@1" } },
     { "action": "block.duplicate", "title": "Duplicate", "sections": { "block": "2_edit@2" } },
     { "action": "block.copyMarkdown", "title": "Copy as Markdown", "sections": { "block": "2_edit@3" } },

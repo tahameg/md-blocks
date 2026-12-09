@@ -1,12 +1,14 @@
 import * as vscode from 'vscode';
 import menus from '../menus.json';
+import { Assets } from './assets';
 import { BlockEditorProvider, VIEW_TYPE } from './provider';
 import { MetaStore } from './store';
 import type { MenuContext } from './shared/protocol';
 
 export function activate(context: vscode.ExtensionContext): void {
   const store = new MetaStore(context.globalStorageUri.fsPath);
-  const provider = new BlockEditorProvider(context, store);
+  const assets = new Assets(context.workspaceState);
+  const provider = new BlockEditorProvider(context, store, assets);
 
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, {
@@ -27,6 +29,8 @@ export function activate(context: vscode.ExtensionContext): void {
       const target = uri ?? vscode.window.activeTextEditor?.document.uri;
       if (target) void vscode.commands.executeCommand('vscode.openWith', target, VIEW_TYPE);
     }),
+
+    vscode.commands.registerCommand('mdBlocks.chooseAssetsFolder', (uri?: vscode.Uri) => provider.chooseAssetsFolder(uri)),
 
     vscode.workspace.onDidRenameFiles((e) => {
       for (const f of e.files) if (f.oldUri.scheme === 'file') void store.rename(f.oldUri.fsPath, f.newUri.fsPath);

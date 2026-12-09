@@ -44,6 +44,12 @@
         "icon": "$(layout)"
       },
       {
+        "command": "mdBlocks.chooseAssetsFolder",
+        "title": "Choose Assets Folder for Images",
+        "category": "MD Blocks",
+        "icon": "$(folder)"
+      },
+      {
         "command": "mdBlocks.menu.turn.paragraph",
         "title": "Text",
         "category": "MD Blocks"
@@ -136,6 +142,16 @@
       {
         "command": "mdBlocks.menu.color.red",
         "title": "Red",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.image.replace",
+        "title": "Replace image",
+        "category": "MD Blocks"
+      },
+      {
+        "command": "mdBlocks.menu.image.assetsFolder",
+        "title": "Change assets folder…",
         "category": "MD Blocks"
       },
       {
@@ -317,6 +333,16 @@
           "submenu": "mdBlocks.align",
           "group": "2_format@1",
           "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'tableHeader'"
+        },
+        {
+          "command": "mdBlocks.menu.image.replace",
+          "group": "1_turn@3",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'block' && blockType == 'image'"
+        },
+        {
+          "command": "mdBlocks.menu.image.assetsFolder",
+          "group": "1_turn@4",
+          "when": "webviewId == 'mdBlocks.editor' && webviewSection == 'block' && blockType == 'image'"
         },
         {
           "command": "mdBlocks.menu.block.insertBelow",
@@ -665,6 +691,14 @@
           "when": "false"
         },
         {
+          "command": "mdBlocks.menu.image.replace",
+          "when": "false"
+        },
+        {
+          "command": "mdBlocks.menu.image.assetsFolder",
+          "when": "false"
+        },
+        {
           "command": "mdBlocks.menu.block.insertBelow",
           "when": "false"
         },
@@ -794,6 +828,12 @@
           "default": 900,
           "minimum": 0,
           "description": "Width of the page in pixels (0 = the full editor width)."
+        },
+        "mdBlocks.assetsFolder": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Folder where images added in MD Blocks are copied, relative to the workspace folder. Empty = asked when the first image is added."
         }
       }
     },

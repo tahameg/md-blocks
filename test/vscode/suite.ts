@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { Assets } from '../../src/assets';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -74,6 +75,20 @@ export async function run(): Promise<void> {
     await wait(500);
     const index2 = JSON.parse(readFileSync(path.join(store, 'index.json'), 'utf8')) as { files: Record<string, { path: string }> };
     ok('rename moves the entry', Object.values(index2.files).some((e) => e.path === renamed.fsPath));
+
+    // Images: copied into the workspace's assets folder (a setting), never overwriting another file.
+    const folder = vscode.workspace.workspaceFolders?.[0];
+    ok('a workspace folder is open', !!folder);
+    await vscode.workspace.getConfiguration('mdBlocks', folder!.uri).update('assetsFolder', 'pics', vscode.ConfigurationTarget.WorkspaceFolder);
+    const noState = { get: () => undefined, update: async () => {}, keys: () => [] } as unknown as vscode.Memento;
+    const assets = new Assets(noState);
+    const notes = vscode.Uri.file(path.join(dir, 'notes', 'n.md'));
+    ok('assets folder label', assets.label(notes) === 'pics/');
+    const u1 = await assets.add(notes, 'my pic.png', new Uint8Array([1, 2, 3]));
+    const u2 = await assets.add(notes, 'my pic.png', new Uint8Array([4, 5]));
+    const u3 = await assets.add(notes, 'my pic.png', new Uint8Array([1, 2, 3]));
+    ok(`image urls relative to the file (${u1}, ${u2}, ${u3})`, u1 === '../pics/my%20pic.png' && u2 === '../pics/my%20pic-1.png' && u3 === u1);
+    ok('image bytes copied', readFileSync(path.join(dir, 'pics', 'my pic-1.png')).equals(Buffer.from([4, 5])));
   } catch (e) {
     // A timeout or an error is a failure too (not only a failed check).
     if (!String(e).includes('\n')) out.push(`FAIL ${e instanceof Error ? e.message : String(e)}`);

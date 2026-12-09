@@ -1,9 +1,10 @@
 /** Webview entry: messages from the extension, mouse, keyboard, drag and drop, menu commands. */
 import type { BlockType } from '../src/shared/blocks';
 import { blockText, setCodeLang, setTodoChecked, todoChecked } from '../src/shared/codec';
-import type { MenuContext, ToWebview } from '../src/shared/protocol';
+import type { MenuContext, Settings, ToWebview } from '../src/shared/protocol';
 import { mapCaret, renderedPrefix } from './dom';
 import { EDITABLE, editorEl, startEdit, stopEdit } from './edit';
+import { addImages, after, imageDone, imageFiles, imageUris, isExternalDrag, replaceImage, setAssetsLabel, wantsImage } from './image';
 import {
   blocksFromMarkdown,
   duplicate,
@@ -68,10 +69,14 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
     case 'settings':
       applySettings(m.settings);
       break;
+    case 'image':
+      imageDone(m.id, m.url);
+      break;
   }
 });
 
-function applySettings(s: { pageWidth: number }): void {
+function applySettings(s: Settings): void {
+  setAssetsLabel(s.assets);
   S.pageWidth = s.pageWidth;
   document.documentElement.style.setProperty('--page-width', s.pageWidth > 0 ? `${s.pageWidth}px` : '100%');
 }
@@ -96,7 +101,7 @@ function nativeMenuAt(el: HTMLElement): void {
 
 app.addEventListener('mousedown', (e) => {
   const t = e.target as HTMLElement;
-  if (t.closest('.g-btn, input, textarea, .tbl, .slash-menu')) return;
+  if (t.closest('.g-btn, input, textarea, button, .img-change, .tbl, .slash-menu')) return;
   const id = blockOf(t);
   if (!id) {
     // Below the last block: continue writing there.
@@ -253,10 +258,27 @@ function dropTarget(y: number): { before: string | null; top: number } {
   return { before: null, top: r ? r.bottom : 0 };
 }
 
+/** An empty image block under the pointer (it takes a dropped image). */
+function imageSlotAt(t: EventTarget | null) {
+  const b = byId(blockOf(t));
+  return wantsImage(b) ? b : undefined;
+}
+
 app.addEventListener('dragover', (e) => {
-  if (!dragIds.length) return;
+  if (!dragIds.length && isExternalDrag(e.dataTransfer)) {
+    // Files from outside: an image goes into an empty image block, or between blocks.
+    e.preventDefault();
+    e.dataTransfer!.dropEffect = 'copy';
+    const slot = imageSlotAt(e.target);
+    document.querySelectorAll('.img-panel.drop').forEach((el) => el.classList.remove('drop'));
+    if (slot) {
+      blockEl(slot.id)?.querySelector('.img-panel')?.classList.add('drop');
+      indicator.remove();
+      return;
+    }
+  } else if (!dragIds.length) return;
   e.preventDefault();
-  e.dataTransfer!.dropEffect = 'move';
+  if (dragIds.length) e.dataTransfer!.dropEffect = 'move';
   const { top } = dropTarget(e.clientY);
   const page = root.getBoundingClientRect();
   indicator.style.top = `${top + window.scrollY - 2}px`;
@@ -265,7 +287,25 @@ app.addEventListener('dragover', (e) => {
   if (!indicator.isConnected) document.body.appendChild(indicator);
 });
 
+app.addEventListener('dragleave', (e) => {
+  if (e.relatedTarget && app.contains(e.relatedTarget as Node)) return;
+  indicator.remove();
+  document.querySelectorAll('.img-panel.drop').forEach((el) => el.classList.remove('drop'));
+});
+
 app.addEventListener('drop', (e) => {
+  if (!dragIds.length && isExternalDrag(e.dataTransfer)) {
+    e.preventDefault();
+    indicator.remove();
+    document.querySelectorAll('.img-panel.drop').forEach((el) => el.classList.remove('drop'));
+    const files = imageFiles(e.dataTransfer);
+    const items = files.length ? files.map((file) => ({ file })) : imageUris(e.dataTransfer).map((uri) => ({ uri }));
+    const slot = imageSlotAt(e.target);
+    const { before } = dropTarget(e.clientY);
+    stopEdit();
+    addImages(items, slot, slot ? after(slot) : before ? indexOf(before) : S.blocks.length);
+    return;
+  }
   if (!dragIds.length) return;
   e.preventDefault();
   const { before } = dropTarget(e.clientY);
@@ -387,6 +427,16 @@ document.addEventListener('cut', (e) => {
 
 document.addEventListener('paste', (e) => {
   if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl')) return;
+  const files = imageFiles(e.clipboardData);
+  if (files.length) {
+    // Images: into the selected empty image block, or new image blocks below the selection.
+    e.preventDefault();
+    const ids = selectedIds();
+    const last = byId(ids[ids.length - 1]);
+    const slot = ids.length === 1 && wantsImage(last) ? last : undefined;
+    addImages(files.map((file) => ({ file })), slot, after(last));
+    return;
+  }
   const text = e.clipboardData?.getData('text/plain');
   if (!text) return;
   e.preventDefault();
@@ -422,6 +472,10 @@ function runMenu(action: string, c: MenuContext): void {
       return tableOp(ids[0]!, 'align', c, name);
     case 'table':
       return tableOp(ids[0]!, name, c);
+    case 'image':
+      if (name === 'replace') replaceImage(ids[0]!);
+      else if (name === 'assetsFolder') post({ type: 'assetsFolder' });
+      return;
     case 'block':
       switch (name) {
         case 'insertBelow': {
