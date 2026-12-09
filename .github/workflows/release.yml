@@ -7,6 +7,11 @@ name: Release
 on:
   push:
     branches: [master]
+    # notes for agents don't need a release
+    paths-ignore:
+      - AGENTS.md
+      - CLAUDE.md
+      - docs/**
   workflow_dispatch:
 
 concurrency:
