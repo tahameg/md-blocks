@@ -47,7 +47,7 @@ body.dragging * {
 
 #app {
   min-height: 100vh;
-  padding: 48px 24px 40vh;
+  padding: 48px 28px 40vh 64px;
 }
 
 .page {

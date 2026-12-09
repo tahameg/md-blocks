@@ -21,10 +21,7 @@ export function removeBlocks(ids: string[]): void {
   structural(() => {
     S.blocks = S.blocks.filter((b) => !set.has(b.id));
   });
-  for (const id of ids) {
-    S.selected.delete(id);
-    if (S.attrs[id]) setAttrs(id, null);
-  }
+  for (const id of ids) S.selected.delete(id);
 }
 
 /** Moves a group of blocks one step up or down (past the neighbouring block). */

@@ -87,6 +87,8 @@ class Session {
   /** The document text that matches `blocks` (our own edits are not echoed back). */
   private expected = '';
   private fileId: Promise<string>;
+  /** Anchors of blocks deleted in this session: an undo brings them back with their old id (and data). */
+  private removed: ReturnType<typeof anchorsOf> = [];
   private writes: Promise<unknown> = Promise.resolve();
   private readonly subs: vscode.Disposable[] = [];
 
@@ -104,8 +106,22 @@ class Session {
         if (e.document !== document || e.contentChanges.length === 0) return;
         const text = document.getText();
         if (text === this.expected) return;
-        this.parse(text, anchorsOf(this.blocks));
+        this.parse(text, [...anchorsOf(this.blocks), ...this.removed]);
         this.post({ type: 'update', blocks: this.blocks });
+      }),
+      // A save right after typing: the last edit from the view must be in the file first.
+      vscode.workspace.onWillSaveTextDocument((e) => {
+        if (e.document !== document) return;
+        e.waitUntil(
+          this.writes.then(() => {
+            const text = serializeDoc({ lead: this.lead, blocks: this.blocks, eol: this.eol });
+            const current = document.getText();
+            if (text === current) return [];
+            this.expected = text;
+            const d = minimalDiff(current, text);
+            return [vscode.TextEdit.replace(new vscode.Range(document.positionAt(d.start), document.positionAt(d.end)), d.insert)];
+          }),
+        );
       }),
       vscode.workspace.onDidSaveTextDocument((d) => {
         if (d === document) void this.saveAnchors();
@@ -145,14 +161,18 @@ class Session {
         const meta = await this.store.load(id);
         // Same ids as last time: the stored anchors are matched to the blocks as they are now.
         reconcile(meta.anchors, this.blocks);
-        if (!this.document.isDirty) await this.saveAnchors();
+        if (!this.document.isDirty) await this.saveAnchors(false);
         this.post({ type: 'init', blocks: this.blocks, attrs: meta.attrs, view: meta.view, settings: settings() });
         break;
       }
-      case 'edit':
+      case 'edit': {
+        const now = new Set(m.blocks.map((b) => b.id));
+        const gone = anchorsOf(this.blocks.filter((b) => !now.has(b.id)));
+        if (gone.length) this.removed = [...gone, ...this.removed].slice(0, 500);
         this.blocks = m.blocks;
         this.writes = this.writes.then(() => this.write()).catch((e) => console.error('[md-blocks] edit failed', e));
         break;
+      }
       case 'attrs': {
         const id = await this.fileId;
         await this.store.update(id, (meta) => {
@@ -188,15 +208,15 @@ class Session {
   }
 
   /** On save: remember the blocks as they are in the file now, so the next open finds the same ids. */
-  private async saveAnchors(): Promise<void> {
+  private async saveAnchors(prune = true): Promise<void> {
     if (this.document.getText() !== this.expected) return;
     const id = await this.fileId;
     const anchors = anchorsOf(this.blocks);
-    const live = new Set(anchors.map((a) => a.id));
+    const keep = new Set([...anchors, ...this.removed].map((a) => a.id));
     await this.store.update(id, (meta) => {
       meta.anchors = anchors;
-      // Attributes of blocks that no longer exist are dropped.
-      for (const k of Object.keys(meta.attrs)) if (!live.has(k)) delete meta.attrs[k];
+      // On save: data of blocks that are gone (and can't come back with an undo) is dropped.
+      if (prune) for (const k of Object.keys(meta.attrs)) if (!keep.has(k)) delete meta.attrs[k];
     });
     if (this.document.uri.scheme === 'file') await this.store.touch(id, this.key(), this.prints());
   }

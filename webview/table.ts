@@ -298,6 +298,23 @@ function editCell(id: string, r: number, c: number, initial?: string): void {
   });
 }
 
+/** Writes a cell that is being edited into the block (before a save). */
+export function commitOpenCell(): boolean {
+  if (!editing) return false;
+  const { id, r, c } = editing;
+  const ta = tableEl(id)?.querySelector<HTMLTextAreaElement>('textarea.cell-editor');
+  const m = model(id);
+  const b = byId(id);
+  if (!ta || !m || !b) return false;
+  const v = ta.value.replace(/\s+$/, '');
+  if (r < 0) m.header[c] = v;
+  else m.rows[r]![c] = v;
+  const src = tableToSrc(m, b.src);
+  if (src === b.src) return false;
+  b.src = src;
+  return true;
+}
+
 function finishEdit(keep: boolean, move?: { r: number; c: number }, editNext = false, refocus = true): void {
   if (!editing) return;
   const { id, r, c } = editing;
@@ -401,6 +418,8 @@ function bind(wrap: HTMLElement, id: string): void {
     onKey(e, id);
   });
   wrap.addEventListener('blur', () => setTimeout(() => {
+    // A redraw replaces the table element (and blurs the old one): only a real focus loss clears the selection.
+    if (!wrap.isConnected) return;
     if (!wrap.contains(document.activeElement) && !editing) {
       sels.delete(id);
       paint(wrap);

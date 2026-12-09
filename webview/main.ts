@@ -19,8 +19,8 @@ import {
 } from './ops';
 import { blockEl, renderAll, root } from './render';
 import * as slash from './slash';
-import { S, byId, cancelPendingCommit, commit, indexOf, post, render, selectedIds, setAttrs } from './state';
-import { op as tableOp } from './table';
+import { S, byId, cancelPendingCommit, commit, flushCommit, indexOf, post, render, selectedIds, setAttrs } from './state';
+import { commitOpenCell, op as tableOp } from './table';
 
 const app = document.getElementById('app')!;
 app.appendChild(root);
@@ -281,6 +281,18 @@ app.addEventListener('dragend', () => {
 });
 
 // ---- keyboard (block selection) -------------------------------------------------------------
+
+// Ctrl/Cmd+S: VS Code saves the document; first send what is still being typed (a cell, a block).
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      if (commitOpenCell()) commit();
+      else flushCommit();
+    }
+  },
+  true,
+);
 
 document.addEventListener('keydown', (e) => {
   if (S.editing || (e.target as HTMLElement).closest?.('textarea, input, .tbl')) return;
