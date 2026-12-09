@@ -46,7 +46,8 @@ function loadLib(): Promise<DiagramLib> {
     const w = window as unknown as { __mdbDiagramLib?: DiagramLib };
     if (w.__mdbDiagramLib) return resolve(w.__mdbDiagramLib);
     const src = document.body.dataset.diagramSrc;
-    if (!src) return reject(new Error('no diagram engine'));
+    // No engine URL: the page came from an older MD Blocks still running (updated without a reload).
+    if (!src) return reject(new Error('reload the window (Developer: Reload Window) after updating MD Blocks'));
     const s = document.createElement('script');
     s.src = src;
     if (nonce) s.nonce = nonce;
@@ -155,9 +156,12 @@ async function mount(id: string, inst: Instance, canvas: HTMLElement, status: HT
   try {
     lib = await loadLib();
   } catch (e) {
-    status.textContent = `The diagram editor could not be loaded: ${e instanceof Error ? e.message : String(e)}`;
+    const error = e instanceof Error ? e.message : String(e);
+    status.textContent = `The diagram editor could not be loaded: ${error}`;
+    post({ type: 'diagramStatus', ok: false, error });
     return;
   }
+  post({ type: 'diagramStatus', ok: true });
   if (instances.get(id) !== inst) return; // rebuilt meanwhile
   const b = byId(id);
   if (!b) return;

@@ -114,7 +114,13 @@ export async function run(): Promise<void> {
       }
       return undefined;
     });
-    await wait(1500);
+    let status: { ok: boolean; error?: string } | undefined;
+    for (let i = 0; i < 150 && !status; i++) {
+      status = await vscode.commands.executeCommand<{ ok: boolean; error?: string } | undefined>('mdBlocks._diagramStatus');
+      if (!status) await wait(100);
+    }
+    ok(`the diagram engine loads in the webview (${status ? (status.ok ? 'ok' : status.error) : 'no status'})`, !!status?.ok);
+    await wait(500);
     ok('a diagram file opens unchanged', readFileSync(dgFile, 'utf8') === dgText);
 
     // Ctrl+Z on the diagram canvas runs VS Code's undo command for the custom editor's document.

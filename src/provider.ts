@@ -16,6 +16,8 @@ export const VIEW_TYPE = 'mdBlocks.editor';
 
 export class BlockEditorProvider implements vscode.CustomTextEditorProvider {
   private readonly sessions = new Set<Session>();
+  /** The last diagram engine load result of any view (for the VS Code test). */
+  static diagramStatus: { ok: boolean; error?: string } | undefined;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -222,6 +224,10 @@ class Session {
         this.post({ type: 'settings', settings: this.settings() });
         break;
       }
+      case 'diagramStatus':
+        BlockEditorProvider.diagramStatus = { ok: m.ok, error: m.error };
+        if (!m.ok) console.error('[md-blocks] diagram engine:', m.error);
+        break;
       case 'undo':
       case 'redo':
         await this.writes; // the edit being undone must have reached the document
