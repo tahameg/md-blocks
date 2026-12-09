@@ -7,6 +7,20 @@ import menus from '../menus.json';
 import { parseDoc, serializeDoc, Block } from '../src/shared/blocks';
 import type { BlockAttrs, ToExtension, ToWebview } from '../src/shared/protocol';
 
+const params = new URLSearchParams(location.search);
+const docFile = params.get('doc') ?? 'sample.md';
+// Demo mode (?clean): no dev panel and a visible pointer, for recording GIFs.
+if (params.has('clean')) {
+  document.documentElement.classList.add('clean');
+  const dot = document.createElement('div');
+  dot.id = 'pointer';
+  document.body.appendChild(dot);
+  window.addEventListener('mousemove', (e) => {
+    dot.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+  }, true);
+  window.addEventListener('mousedown', () => dot.classList.add('down'), true);
+  window.addEventListener('mouseup', () => dot.classList.remove('down'), true);
+}
 const out = document.getElementById('out')!;
 const log = document.getElementById('log')!;
 let doc = { lead: '', eol: '\n' as '\n' | '\r\n', blocks: [] as Block[] };
@@ -20,12 +34,12 @@ const send = (m: ToWebview) => window.postMessage(m, '*');
     (window as unknown as { __posted: ToExtension[] }).__posted.push(m);
     switch (m.type) {
       case 'ready': {
-        const text = await (await fetch('sample.md')).text();
+        const text = await (await fetch(docFile)).text();
         doc = parseDoc(text);
         // stable ids for the dev page, so stored attrs match
         doc.blocks.forEach((b, i) => (b.id = `blk${i}`));
         out.textContent = text;
-        send({ type: 'init', blocks: doc.blocks, attrs, view: {}, settings: { pageWidth: 820 } });
+        send({ type: 'init', blocks: doc.blocks, attrs, view: {}, settings: { pageWidth: params.has('clean') ? 760 : 820 } });
         break;
       }
       case 'edit':
@@ -69,26 +83,50 @@ window.addEventListener('contextmenu', (e) => {
   menuEl?.remove();
   menuEl = document.createElement('div');
   menuEl.className = 'fake-menu';
-  const add = (label: string, action: string) => {
-    const it = document.createElement('div');
-    it.textContent = label;
-    it.onclick = () => {
-      menuEl?.remove();
-      menuEl = null;
-      send({ type: 'menu', action, ctx: context });
-    };
-    menuEl!.appendChild(it);
-  };
+  type Entry = { label: string; group: string; action?: string; sub?: { label: string; action: string; group: string }[] };
+  const order = (g: string) => g.split('@')[0]!;
+  const rank = (g: string) => Number(g.split('@')[1] ?? 0);
+  const entries: Entry[] = [];
   for (const s of menus.submenus.filter((x) => x.section === section)) {
     if (s.when === 'blockTextual' && !context.blockTextual) continue;
-    const head = document.createElement('div');
-    head.className = 'sub';
-    head.textContent = s.label + ' ▸';
-    menuEl.appendChild(head);
-    for (const c of menus.commands.filter((x) => 'submenu' in x && x.submenu === s.id)) add('   ' + c.title, c.action);
+    const sub = menus.commands
+      .filter((x) => 'submenu' in x && x.submenu === s.id)
+      .map((c) => ({ label: c.title, action: c.action, group: (c as { group: string }).group }));
+    entries.push({ label: s.label, group: s.group, sub });
   }
-  for (const c of menus.commands) if ('sections' in c && c.sections && section in c.sections) add(c.title, c.action);
-  if (!menuEl.children.length) add('(Cut / Copy / Paste)', 'none');
+  for (const c of menus.commands) {
+    const g = 'sections' in c && c.sections ? (c.sections as unknown as Record<string, string | undefined>)[section] : undefined;
+    if (g) entries.push({ label: c.title, group: g, action: c.action });
+  }
+  entries.sort((x, y) => order(x.group).localeCompare(order(y.group)) || rank(x.group) - rank(y.group));
+  const run = (action: string) => {
+    menuEl?.remove();
+    menuEl = null;
+    send({ type: 'menu', action, ctx: context });
+  };
+  const build = (host: HTMLElement, list: { label: string; group: string; action?: string; sub?: Entry['sub'] }[]) => {
+    let last = '';
+    for (const it of list) {
+      if (last && order(it.group) !== last) host.appendChild(Object.assign(document.createElement('div'), { className: 'sep' }));
+      last = order(it.group);
+      const row = document.createElement('div');
+      row.className = 'item';
+      row.textContent = it.label;
+      if (it.sub) {
+        row.classList.add('has-sub');
+        const flyout = document.createElement('div');
+        flyout.className = 'fake-menu flyout';
+        build(flyout, it.sub);
+        row.appendChild(flyout);
+      } else row.onclick = (ev) => {
+        ev.stopPropagation();
+        run(it.action!);
+      };
+      host.appendChild(row);
+    }
+  };
+  build(menuEl, entries);
+  if (!entries.length) build(menuEl, [{ label: 'Cut', group: '1', action: 'none' }, { label: 'Copy', group: '1', action: 'none' }, { label: 'Paste', group: '1', action: 'none' }]);
   menuEl.style.left = `${e.clientX}px`;
   menuEl.style.top = `${e.clientY}px`;
   document.body.appendChild(menuEl);

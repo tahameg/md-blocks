@@ -1,8 +1,26 @@
-# MD Blocks
+<p align="center"><img src="images/icon.png" width="128" alt="MD Blocks icon"></p>
+
+<h1 align="center">MD Blocks</h1>
+
+<p align="center">
+  <a href="https://marketplace.visualstudio.com/items?itemName=tahameg.md-blocks"><img src="https://img.shields.io/visual-studio-marketplace/v/tahameg.md-blocks?label=Marketplace" alt="Marketplace version"></a>
+  <a href="https://marketplace.visualstudio.com/items?itemName=tahameg.md-blocks"><img src="https://img.shields.io/visual-studio-marketplace/i/tahameg.md-blocks" alt="Installs"></a>
+  <a href="https://github.com/tahameg/md-blocks/actions/workflows/release.yml"><img src="https://github.com/tahameg/md-blocks/actions/workflows/release.yml/badge.svg" alt="Release"></a>
+</p>
 
 MD Blocks is a Notion-style block editor for Markdown files in VS Code (1.90+). While it is installed, every `.md` and `.markdown` file opens in it. Click **Open as Text** in the editor title bar to switch to the normal text editor, and click **Open in MD Blocks** to come back.
 
 Editing is not WYSIWYG. Click a block to see and edit its raw Markdown, then leave the block to see it rendered again. Undo, redo, save, and the unsaved marker are all VS Code's own.
+
+![Writing with the slash menu and Markdown shortcuts](images/writing.gif)
+
+## Install
+
+Search for **MD Blocks** in the Extensions view, or run:
+
+```bash
+code --install-extension tahameg.md-blocks
+```
 
 ## Your files stay plain Markdown
 
@@ -13,6 +31,8 @@ Viewer-only data (column widths, row heights, table height, and block colours) l
 ## Blocks
 
 Click a block to edit its Markdown, or type `/` to open the block menu. Drag `⋮⋮` to move a block, and click `⋮⋮` or right-click the block for its menu (turn into, colour, duplicate, move, delete).
+
+![Moving a block and giving it a colour](images/blocks.gif)
 
 | Action | Shortcut |
 | --- | --- |
@@ -28,6 +48,8 @@ Click a block to edit its Markdown, or type `/` to open the block menu. Drag `�
 ## Tables
 
 Click any cell, column title, or row number to work with a table. Right-clicking a title, a row number, a cell, or the table corner opens a native VS Code context menu.
+
+![Editing a table: hover, edit a cell, size a column, insert a column](images/tables.gif)
 
 | Action | How |
 | --- | --- |

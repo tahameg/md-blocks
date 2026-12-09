@@ -819,7 +819,8 @@
     "test": "vitest run",
     "dev": "node scripts/build.mjs && node scripts/serve.mjs",
     "package": "npm run build && vsce package --no-dependencies --skip-license -o md-blocks.vsix",
-    "test:vscode": "node scripts/build.mjs && node scripts/test-vscode.mjs"
+    "test:vscode": "node scripts/build.mjs && node scripts/test-vscode.mjs",
+    "record-gifs": "node scripts/record-gifs.mjs"
   },
   "devDependencies": {
     "@types/markdown-it": "^14.2.0",
@@ -830,6 +831,7 @@
     "esbuild": "^0.28.2",
     "markdown-it": "^15.0.3",
     "ovsx": "^0.10.12",
+    "playwright-core": "^1.65.2",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12"
   },
@@ -847,5 +849,10 @@
     "blocks",
     "table",
     "editor"
-  ]
+  ],
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#1F1F1F",
+    "theme": "dark"
+  }
 }

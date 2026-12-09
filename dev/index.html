@@ -33,11 +33,23 @@
   #dev pre { flex: 1; margin: 0; padding: 8px; overflow: auto; white-space: pre-wrap; }
   #log { padding: 6px 8px; border-top: 1px solid #333; max-height: 80px; overflow: auto; }
   body { margin-right: 380px; }
-  .fake-menu { position: fixed; z-index: 300; background: #252526; border: 1px solid #454545; border-radius: 5px;
-               padding: 4px 0; font: 13px system-ui; color: #ccc; min-width: 200px; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
-  .fake-menu > div { padding: 3px 16px; cursor: pointer; white-space: pre; }
-  .fake-menu > div:hover { background: #04395e; }
-  .fake-menu .sub { color: #888; cursor: default; }
+  .fake-menu { position: fixed; z-index: 300; background: #1f1f1f; border: 1px solid #454545; border-radius: 6px;
+               padding: 4px; font: 13px system-ui, sans-serif; color: #ccc; min-width: 210px; box-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  .fake-menu .item { position: relative; padding: 4px 26px 4px 22px; border-radius: 4px; cursor: default; white-space: nowrap; }
+  .fake-menu .item:hover { background: #0078d4; color: #fff; }
+  .fake-menu .has-sub::after { content: '›'; position: absolute; right: 10px; top: 2px; font-size: 15px; }
+  .fake-menu .sep { height: 1px; background: #454545; margin: 4px 0; }
+  .fake-menu .flyout { display: none; position: absolute; left: 100%; top: -5px; margin-left: 2px; }
+  .fake-menu .item:hover > .flyout { display: block; }
+  .fake-menu .flyout .item { color: #ccc; }
+  .fake-menu .flyout .item:hover { color: #fff; }
+  html.clean #dev { display: none; }
+  html.clean body { margin-right: 0; }
+  html.clean #app { padding-top: 28px; }
+  #pointer { position: fixed; left: -7px; top: -2px; width: 18px; height: 24px; z-index: 1000; pointer-events: none;
+    background: no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 24'%3E%3Cpath d='M2 1 L2 19 L6.5 15 L9.5 22 L12.5 20.7 L9.6 14 L15.5 14 Z' fill='white' stroke='black' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E");
+    transition: filter .1s; }
+  #pointer.down { filter: drop-shadow(0 0 4px #4daafc); }
 </style>
 </head>
 <body>

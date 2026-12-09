@@ -13,6 +13,7 @@ const copy = () => {
   mkdirSync(`${root}dist/dev`, { recursive: true });
   cpSync(`${root}dev/index.html`, `${root}dist/dev/index.html`);
   cpSync(`${root}dev/sample.md`, `${root}dist/dev/sample.md`);
+  cpSync(`${root}dev/demo.md`, `${root}dist/dev/demo.md`);
 };
 
 const builds = [
