@@ -68,8 +68,11 @@ export function focusEditor(): void {
     if (ed.text() !== want) ed.setText(want);
     ed.setCaret(pendingCaret);
     pendingCaret = null;
-    const r = ed.el.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > window.innerHeight) ed.el.scrollIntoView({ block: 'nearest' });
+    // Only the caret is brought into view (a click on a half-shown block leaves the page where it is).
+    const c = ed.rectAt(ed.caret().plain);
+    const margin = 8;
+    if (c.top < margin) scrollBy(0, c.top - margin);
+    else if (c.top + c.height > innerHeight - margin) scrollBy(0, c.top + c.height - innerHeight + margin);
   }
 }
 

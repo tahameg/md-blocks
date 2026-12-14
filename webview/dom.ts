@@ -1,7 +1,22 @@
 /** DOM helpers: element creation, Markdown rendering, caret geometry. */
 import MarkdownIt from 'markdown-it';
+import { isEmptyLine } from '../src/shared/inline';
 
-export const md = new MarkdownIt({ html: true, linkify: true });
+/** What the views show: a line break is a line break (as in the editor), an empty line stays. */
+export const md = new MarkdownIt({ html: true, linkify: true, breaks: true });
+md.core.ruler.push('empty_lines', (state) => {
+  for (const block of state.tokens) {
+    const kids = block.children;
+    if (!kids) continue;
+    // `a⏎<br>⏎b`: the two breaks make the empty line (and its "\n" text, for click positions);
+    // the `<br>` itself goes, or becomes the second break at the end of the text.
+    for (let i = kids.length - 1; i >= 0; i--) {
+      if (!isEmptyLine(kids, i)) continue;
+      if (kids[i + 1]) kids.splice(i, 1);
+      else kids[i] = kids[i - 1]!;
+    }
+  }
+});
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', attrs: Record<string, string> = {}): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
@@ -19,8 +34,25 @@ export function ctx(el: HTMLElement, data: Record<string, unknown>): void {
 }
 
 export function autosize(ta: HTMLTextAreaElement): void {
-  ta.style.height = 'auto';
-  ta.style.height = `${ta.scrollHeight}px`;
+  withoutAnchoring(() => {
+    ta.style.height = 'auto';
+    ta.style.height = `${ta.scrollHeight}px`;
+  });
+}
+
+/**
+ * Runs DOM changes without the browser's scroll anchoring: a block swapped for its editor (or a
+ * textarea measured at one row) above the anchor would otherwise make the page jump.
+ */
+export function withoutAnchoring(fn: () => void): void {
+  const root = document.documentElement;
+  if (root.style.overflowAnchor === 'none') return fn();
+  root.style.overflowAnchor = 'none';
+  try {
+    fn();
+  } finally {
+    root.style.overflowAnchor = '';
+  }
 }
 
 const MIRROR_PROPS = [

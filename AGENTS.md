@@ -41,7 +41,9 @@ comments, docs and the extension's UI are English. Keep documents plain and shor
     block; templates for `/diagram`, `/sequence`, ….
   - `inline.ts` — inline Markdown ⇄ a model for rich text editing; each mark keeps its marker, escapes,
     entities and inline HTML keep their source. A text is edited rich only if it round-trips exactly
-    (`richEditable`), so opening a block never changes it. `shortcut.ts` — key settings ("ctrl+shift+r").
+    (`richEditable`), so opening a block never changes it. Line breaks: views render with
+    `breaks` (a newline shows as one, as in the editor); an empty line inside a block is a line
+    holding only `<br>` (`EMPTY_LINE`, not on a block's first line: that would be an HTML block). `shortcut.ts` — key settings ("ctrl+shift+r").
   - `reconcile.ts` — stable block ids without ids in the file: anchors (type, hash, first line) +
     position. `protocol.ts` — messages and `BlockAttrs` (viewer-only data).
 - `src/assets.ts` — the assets folder for images: per workspace folder, always inside it, kept in

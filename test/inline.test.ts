@@ -69,6 +69,34 @@ describe('inline Markdown model', () => {
   });
 });
 
+describe('line breaks and empty lines', () => {
+  const br: Inline = { t: 'br' };
+  const tx = (v: string): Inline => ({ t: 'text', v });
+
+  it('an empty line is written as a line holding only <br>', () => {
+    expect(serializeInline([tx('a'), br, br, tx('b')])).toBe('a\n<br>\nb');
+    expect(serializeInline([tx('a'), br, br, br, tx('b')])).toBe('a\n<br>\n<br>\nb');
+    // a break at the end leaves an empty last line
+    expect(serializeInline([tx('a'), br])).toBe('a\n<br>');
+    expect(serializeInline([tx('a'), br, tx('b')])).toBe('a\nb');
+  });
+
+  it('reads back as the same breaks, and such texts are edited rich', () => {
+    for (const t of ['a\n<br>\nb', 'a\n<br>\n<br>\nb', 'a\n<br>', '**a\n<br>\nb**']) {
+      expect(richEditable(t), t).toBe(true);
+      expect(serializeInline(parseInline(t))).toBe(t);
+    }
+    expect(parseInline('a\n<br>\nb')).toEqual([tx('a'), br, br, tx('b')]);
+  });
+
+  it('<br> elsewhere stays as written', () => {
+    expect(parseInline('a<br>b')).toEqual([tx('a'), { t: 'raw', src: '<br>', v: '<br>' }, tx('b')]);
+    expect(parseInline('<br>\nb')[0]).toEqual({ t: 'raw', src: '<br>', v: '<br>' });
+    // typed by the user, it stays text
+    expect(serializeInline([tx('a'), br, tx('<br>'), br, tx('b')])).not.toBe('a\n<br>\nb');
+  });
+});
+
 describe('shortcuts', () => {
   it('parses, matches and shows', () => {
     const s = parseShortcut('ctrl+shift+r')!;

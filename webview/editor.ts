@@ -192,11 +192,24 @@ function toDom(nodes: Inline[], parent: Node): void {
   }
 }
 
+/** The editor's content; a break at the end needs a second one to show its empty line (read back as one). */
+function fill(el: HTMLElement, nodes: Inline[]): void {
+  toDom(nodes, el);
+  if (nodes[nodes.length - 1]?.t === 'br') el.appendChild(document.createElement('br'));
+}
+
 function fromDom(parent: Node): Inline[] {
   const out: Inline[] = [];
   parent.childNodes.forEach((node) => {
     if (node.nodeType === Node.TEXT_NODE) {
-      out.push({ t: 'text', v: (node as Text).data.replace(/​/g, '') });
+      // Shift+Enter in a pre-wrap editor types "\n" (and a second one at the end to show the line).
+      (node as Text).data
+        .replace(/​/g, '')
+        .split('\n')
+        .forEach((v, i) => {
+          if (i) out.push({ t: 'br' });
+          out.push({ t: 'text', v });
+        });
       return;
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return;
@@ -224,6 +237,7 @@ function fromDom(parent: Node): Inline[] {
 /** The model of a piece of the editor (a trailing line break is the browser's placeholder). */
 function modelOf(parent: Node): Inline[] {
   const m = fromDom(parent);
+  while (m.length && m[m.length - 1]!.t === 'text' && !(m[m.length - 1] as { v: string }).v) m.pop();
   if (m[m.length - 1]?.t === 'br') m.pop();
   return normalizeInline(m);
 }
@@ -251,7 +265,7 @@ class RichEd implements Ed {
   }
   setText(text: string, caret?: Caret): void {
     this.el.replaceChildren();
-    toDom(parseInline(text), this.el);
+    fill(this.el, parseInline(text));
     this.refresh();
     if (caret !== undefined) this.setCaret(caret);
   }
@@ -408,7 +422,7 @@ class RichEd implements Ed {
   /** Shows a changed model, keeps the selection, and tells the owner (an input event). */
   applyModel(m: Inline[], from: number, to: number): void {
     this.el.replaceChildren();
-    toDom(normalizeInline(m), this.el);
+    fill(this.el, normalizeInline(m));
     this.refresh();
     const [a, ao] = this.pos(from);
     const [b, bo] = this.pos(to);

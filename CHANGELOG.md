@@ -3,7 +3,7 @@
 Every push to `master` is released with the next patch version; the full list of changes for each
 version is on its [GitHub release](https://github.com/tahameg/md-blocks/releases).
 
-## Unreleased
+## 0.2.0
 
 - Block selection with the mouse: drag from the space beside the blocks to select whole blocks,
   shown as one highlighted piece (no half-selected text). A drag that starts in a block's text
@@ -12,6 +12,10 @@ version is on its [GitHub release](https://github.com/tahameg/md-blocks/releases
 - Copied or cut blocks paste back as the same blocks in MD Blocks (also while typing in a
   paragraph, and with their colours and table sizes); anywhere else they paste as Markdown. After
   a cut, `Ctrl+V` puts the blocks back where they were.
+- Line breaks show as line breaks, in the editor and after it (a `Shift+Enter` line no longer
+  joins the one above once you leave the block). An empty line inside a block is written as a line
+  holding only `<br>`, since two newlines in a row would end the paragraph.
+- A click on a block that is only partly on screen no longer scrolls the page to show its top.
 
 ## 0.1.8
 

@@ -1,7 +1,7 @@
 /** Drawing the block list. Elements are reused while a block's look hasn't changed. */
 import { Block, LIST, TEXTUAL } from '../src/shared/blocks';
 import { blockText, codeLang, listNumber, rawKind, todoChecked } from '../src/shared/codec';
-import { ctx, escapeHtml, h, md } from './dom';
+import { ctx, escapeHtml, h, md, withoutAnchoring } from './dom';
 import { buildEditor, focusEditor } from './edit';
 import { afterDiagramRender, buildDiagram, diagramKey } from './diagram';
 import { buildImage, imageKey } from './image';
@@ -29,6 +29,10 @@ function numbers(): Map<string, number> {
 }
 
 export function renderAll(): void {
+  withoutAnchoring(renderBlocks);
+}
+
+function renderBlocks(): void {
   const nums = numbers();
   const keep = new Set<string>();
   const els: HTMLElement[] = [];
