@@ -21,6 +21,11 @@ let last: Payload | null = null;
 
 const norm = (t: string) => t.replace(/\r\n/g, '\n');
 
+/** A copy of something else: the text of the last block copy no longer means those blocks. */
+export function forgetBlocks(): void {
+  last = null;
+}
+
 export function writeBlocks(dt: DataTransfer | null, ids: string[]): void {
   const set = new Set(ids);
   const order = S.blocks.filter((b) => set.has(b.id));

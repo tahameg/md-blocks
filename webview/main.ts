@@ -23,9 +23,9 @@ import {
 import { blockEl, renderAll, root } from './render';
 import * as slash from './slash';
 import { pressOutside, pressText } from './selection';
-import { readBlocks, writeBlocks } from './clip';
+import { forgetBlocks, readBlocks, writeBlocks } from './clip';
 import { S, byId, cancelPendingCommit, commit, flushCommit, indexOf, post, render, selectedIds, setAttrs } from './state';
-import { commitOpenCell, op as tableOp, updateTableWidths } from './table';
+import { closeCellEdit, commitOpenCell, op as tableOp, updateTableWidths } from './table';
 
 const app = document.getElementById('app')!;
 app.appendChild(root);
@@ -144,7 +144,10 @@ app.addEventListener('mousedown', (e) => {
       const last = S.blocks[S.blocks.length - 1];
       const lastEl = last && blockEl(last.id);
       if (lastEl && y < lastEl.getBoundingClientRect().bottom) {
-        // A click beside the blocks: nothing selected, nothing edited.
+        // A click beside the blocks: nothing selected, nothing edited (a cell, a table selection,
+        // an input lose the focus as they did before the press was kept from the page).
+        closeCellEdit();
+        (document.activeElement as HTMLElement | null)?.blur?.();
         if (S.selected.size || S.editing) {
           S.selected.clear();
           stopEdit();
@@ -472,6 +475,16 @@ document.addEventListener('copy', (e) => {
 
 /** The last cut took the first blocks: a paste with nothing selected puts them back at the top. */
 let cutAtTop = false;
+// Any copy or cut (text too) first forgets the last one; a block copy then records itself.
+for (const kind of ['copy', 'cut'] as const)
+  document.addEventListener(
+    kind,
+    () => {
+      cutAtTop = false;
+      forgetBlocks();
+    },
+    true,
+  );
 
 document.addEventListener('cut', (e) => {
   if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl, .dg-canvas, [contenteditable]')) return;
@@ -507,6 +520,7 @@ document.addEventListener('paste', (e) => {
     S.selected = new Set(copied.blocks.map((b) => b.id));
     S.anchor = copied.blocks[0]!.id;
     render();
+    blockEl(copied.blocks[0]!.id)?.scrollIntoView({ block: 'nearest' });
     return;
   }
   if (!S.selected.size) return;

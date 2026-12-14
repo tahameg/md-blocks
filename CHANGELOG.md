@@ -13,6 +13,8 @@ version is on its [GitHub release](https://github.com/tahameg/md-blocks/releases
   paragraph, and with their colours and table sizes); anywhere else they paste as Markdown. After
   a cut, `Ctrl+V` puts the blocks back where they were.
 
+## 0.1.8
+
 - Code and raw blocks keep their full height while edited (the editor shrank to one line and
   scrolled, so only one line showed).
 

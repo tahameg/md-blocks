@@ -115,7 +115,14 @@ export function paintSelection(): void {
     });
   });
   for (const slab of slabs.slice(runs.length)) slab.remove();
+  // Selected blocks that change size later (a table expanding, an image loading) move the slabs.
+  const now = new Set(runs.flat());
+  for (const el of watched) if (!now.has(el)) sizes.unobserve(el);
+  for (const el of now) if (!watched.has(el)) sizes.observe(el);
+  watched = now;
 }
+let watched = new Set<HTMLElement>();
+const sizes = new ResizeObserver(() => paintSelection());
 new ResizeObserver(() => {
   if (S.selected.size) paintSelection();
 }).observe(list);

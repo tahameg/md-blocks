@@ -82,9 +82,11 @@ function onMove(e: MouseEvent): void {
     if (Math.hypot(e.pageX - d.x, e.pageY - d.y) < 4) return;
     startBlocks(d);
   } else if (d.mode === 'text') {
+    // Well out of its block (half a line): selecting to the block's first or last character stays text.
     const el = d.id ? blockEl(d.id) : undefined;
     const r = el?.getBoundingClientRect();
-    if (!r || (e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4)) return;
+    const slack = 12;
+    if (!r || (e.clientY >= r.top - slack && e.clientY <= r.bottom + slack)) return;
     startBlocks(d);
   }
   e.preventDefault();
@@ -184,10 +186,17 @@ function textUp(id: string, e: MouseEvent): void {
   const at = (prefix: string) => ({ md: mapCaret(src, prefix), plain: prefix.length });
   const s = getSelection();
   let caret: Caret = 'end';
-  if (view && s && s.rangeCount && s.anchorNode && s.focusNode && view.contains(s.anchorNode) && view.contains(s.focusNode)) {
+  if (view && s && s.rangeCount && s.anchorNode && s.focusNode && view.contains(s.anchorNode)) {
     const a = at(textBefore(view, s.anchorNode, s.anchorOffset));
-    const f = at(textBefore(view, s.focusNode, s.focusOffset));
-    caret = s.isCollapsed ? a : { ...a, to: f };
+    let f: { md: number; plain: number };
+    if (view.contains(s.focusNode)) f = at(textBefore(view, s.focusNode, s.focusOffset));
+    else {
+      // Released past the text (beside or under it): the selection goes to the text's end, or start.
+      const r = view.getBoundingClientRect();
+      const after = e.clientY > r.bottom || (e.clientY >= r.top && e.clientX > r.left);
+      f = after ? { md: src.length, plain: (view.textContent ?? '').length } : { md: 0, plain: 0 };
+    }
+    caret = s.isCollapsed || (f.md === a.md && f.plain === a.plain) ? a : { ...a, to: f };
   } else if (view) {
     const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null };
     const p = doc.caretPositionFromPoint?.(e.clientX, e.clientY);
