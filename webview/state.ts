@@ -18,6 +18,8 @@ export const S = {
   /** The block whose text is being edited. */
   editing: null as string | null,
   pageWidth: 1200,
+  /** Blocks to build again on the next render even if their source didn't change. */
+  rebuild: new Set<string>(),
 };
 
 export const byId = (id: string | undefined | null): Block | undefined => (id ? S.blocks.find((b) => b.id === id) : undefined);

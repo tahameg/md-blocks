@@ -11,6 +11,7 @@ import type { Block } from '../src/shared/blocks';
 import type { TableAttrs } from '../src/shared/protocol';
 import { Align, TableModel, displayWidth, parseTable, tableToSrc } from '../src/shared/table';
 import { autosize, ctx, h, md } from './dom';
+import { stopEdit } from './edit';
 import { selectOnly } from './ops';
 import { S, byId, commit, render, setAttrs } from './state';
 
@@ -275,6 +276,8 @@ export function startCellEdit(id: string, where: 'first' | 'last'): void {
 
 function editCell(id: string, r: number, c: number, initial?: string): void {
   if (editing) finishEdit(true, undefined, false, false);
+  // One editor at a time: a block being edited stops.
+  if (S.editing) stopEdit();
   const wrap = tableEl(id);
   const m = model(id);
   const cell = wrap && cellEl(wrap, r, c);
@@ -327,11 +330,17 @@ function editCell(id: string, r: number, c: number, initial?: string): void {
   });
 }
 
+/** Ends a cell edit (keeping its text), e.g. because a block starts being edited. */
+export function closeCellEdit(): void {
+  if (editing) finishEdit(true, undefined, false, false);
+}
+
 /** Writes a cell that is being edited into the block (before a save). */
 export function commitOpenCell(): boolean {
   if (!editing) return false;
   const { id, r, c } = editing;
-  const ta = tableEl(id)?.querySelector<HTMLTextAreaElement>('textarea.cell-editor');
+  const wrap = tableEl(id);
+  const ta = wrap && cellEl(wrap, r, c)?.querySelector<HTMLTextAreaElement>('textarea.cell-editor');
   const m = model(id);
   const b = byId(id);
   if (!ta || !m || !b) return false;
@@ -348,8 +357,10 @@ function finishEdit(keep: boolean, move?: { r: number; c: number }, editNext = f
   if (!editing) return;
   const { id, r, c } = editing;
   const wrap = tableEl(id);
-  const ta = wrap?.querySelector<HTMLTextAreaElement>('textarea.cell-editor');
+  const ta = wrap && cellEl(wrap, r, c)?.querySelector<HTMLTextAreaElement>('textarea.cell-editor');
   editing = null;
+  // The table is drawn again even when no text changed: the cell's editor goes away.
+  S.rebuild.add(id);
   const m = model(id);
   if (!m) return;
   if (move) sels.set(id, { kind: 'cell', ...move });
@@ -405,9 +416,7 @@ function bind(wrap: HTMLElement, id: string): void {
     if (!sel) return;
     if (e.button === 0) e.preventDefault();
     if (editing && !(editing.id === id && editing.r === sel.r && editing.c === sel.c)) finishEdit(true, undefined, false, false);
-    if (S.editing) {
-      document.querySelector<HTMLTextAreaElement>('textarea.editor')?.blur();
-    }
+    if (S.editing) stopEdit();
     (tableEl(id) ?? wrap).focus({ preventScroll: true });
     setSel(id, sel);
   });

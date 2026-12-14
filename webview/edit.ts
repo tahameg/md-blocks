@@ -6,7 +6,7 @@ import { blocksFromMarkdown, insertAfter, insertAt, makeBlock, moveBlocks, remov
 import { S, byId, commit, flushCommit, indexOf, nextOf, prevOf, render, typeChanged } from './state';
 import { addImages, imageFiles } from './image';
 import * as slash from './slash';
-import { startCellEdit } from './table';
+import { closeCellEdit, startCellEdit } from './table';
 
 export const EDITABLE = (t: BlockType) => TEXTUAL.has(t) || t === 'code' || t === 'raw';
 
@@ -23,6 +23,7 @@ export function startEdit(id: string, caret: number | 'start' | 'end' = 'end'): 
     return;
   }
   if (S.editing && S.editing !== id) flushCommit();
+  closeCellEdit();
   S.selected.clear();
   S.editing = id;
   pendingCaret = caret;

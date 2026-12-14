@@ -41,7 +41,7 @@ export function renderAll(): void {
         ? `diagram|${attrs?.color ?? ''}|${diagramKey(b)}`
         : `${b.type}|${b.src}|${JSON.stringify(attrs ?? {})}|${nums.get(b.id) ?? ''}|${b.type === 'image' ? imageKey(b) : ''}`;
     let entry = cache.get(b.id);
-    if (!entry || entry.key !== key) {
+    if (!entry || entry.key !== key || S.rebuild.has(b.id)) {
       entry?.el.remove();
       entry = { el: buildBlock(b, editing, nums.get(b.id)), key };
       cache.set(b.id, entry);
@@ -50,6 +50,7 @@ export function renderAll(): void {
     els.push(entry.el);
     entry.el.classList.toggle('selected', S.selected.has(b.id));
   }
+  S.rebuild.clear();
   for (const [id, e] of cache) {
     if (!keep.has(id)) {
       e.el.remove();
