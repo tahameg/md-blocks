@@ -20,6 +20,8 @@ export const S = {
   pageWidth: 1200,
   /** Blocks to build again on the next render even if their source didn't change. */
   rebuild: new Set<string>(),
+  /** The block whose edit shows Markdown (the raw-mode key) instead of rich text. */
+  rawEdit: null as string | null,
 };
 
 export const byId = (id: string | undefined | null): Block | undefined => (id ? S.blocks.find((b) => b.id === id) : undefined);

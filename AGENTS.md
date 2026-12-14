@@ -39,6 +39,9 @@ comments, docs and the extension's UI are English. Keep documents plain and shor
   - `image.ts` — image blocks: a paragraph that is exactly one `![alt](url "title")`; URL / caption
     edits keep the rest of the source. `diagram.ts` — a ```` ```mermaid ```` fence is a `diagram`
     block; templates for `/diagram`, `/sequence`, ….
+  - `inline.ts` — inline Markdown ⇄ a model for rich text editing; each mark keeps its marker, escapes,
+    entities and inline HTML keep their source. A text is edited rich only if it round-trips exactly
+    (`richEditable`), so opening a block never changes it. `shortcut.ts` — key settings ("ctrl+shift+r").
   - `reconcile.ts` — stable block ids without ids in the file: anchors (type, hash, first line) +
     position. `protocol.ts` — messages and `BlockAttrs` (viewer-only data).
 - `src/assets.ts` — the assets folder for images: per workspace folder, always inside it, kept in
@@ -50,7 +53,12 @@ comments, docs and the extension's UI are English. Keep documents plain and shor
 - `src/store.ts` — the local database: JSON files in VS Code's global storage
   (`index.json` + `files/<id>.json`). A file is found by path, then inode (moved outside VS Code),
   then content (block hashes). Anchors are saved on document save; attrs immediately.
-- `webview/` — plain TypeScript DOM (no framework): `render.ts` (block elements, reused by key),
+- `webview/` — plain TypeScript DOM (no framework): `editor.ts` (the text editor behind blocks and
+  cells: `Ed`, rich = contenteditable over the inline model, raw = textarea; the selection toolbar;
+  the mode hint at the bottom, which follows the focused editor; offsets are `md` (edit text) or
+  `plain` (what is shown); bold/italic/code go through the model (`toggleFormat`), not execCommand;
+  raw mode is per block (`S.rawEdit` = its id) or cell, every new edit starts rich),
+  `render.ts` (block elements, reused by key; `S.rebuild` forces a block to be built again),
   `edit.ts` (textarea editing, Notion keys, Markdown shortcuts), `slash.ts` (the `/` menu),
   `table.ts` (Excel-like grid: row numbers, hover, select, edit, resize, TSV paste, menu actions),
   `ops.ts` (block operations), `main.ts` (messages, mouse, drag and drop, keyboard, menu dispatch),
@@ -114,7 +122,8 @@ tests → version → package → VS Code Marketplace → Open VSX → git tag +
   `create-namespace` step is no longer needed.
 - Not used any more, can be removed by the owner: secret `VSCE_PAT`, the Azure DevOps token
   "md-blocks publish" (org `tahamgokdemir`), the Azure free subscription.
-- Not verified in a real VS Code window: native menus, the ⋮⋮ click menu, Ctrl+Z after webview edits,
+- Not verified in a real VS Code window: whether Ctrl+Shift+R / Ctrl+B / Ctrl+I reach the webview
+  before VS Code's own bindings, Ctrl+Z after rich edits, IME input in rich text, native menus, the ⋮⋮ click menu, Ctrl+Z after webview edits,
   image file / folder dialogs, image drops (Shift) and Ctrl+V, diagram canvas gestures and Ctrl+Z.
 - After installing a new `.vsix` over the same version, reload the window (the old extension code
   keeps running; diagrams then say "reload the window").

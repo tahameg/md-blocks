@@ -844,6 +844,11 @@
           "minimum": 0,
           "description": "Width of the page in pixels (0 = the whole editor width). Also set with the page width button in the editor's title bar."
         },
+        "mdBlocks.rawModeShortcut": {
+          "type": "string",
+          "default": "ctrl+shift+r",
+          "markdownDescription": "The key that switches the text being edited between rich text and Markdown, e.g. `ctrl+shift+r`, `alt+m`, `cmd+shift+e`. Modifiers: `ctrl`, `shift`, `alt`, `cmd` (or `meta`); at least one of `ctrl`, `alt`, `cmd`."
+        },
         "mdBlocks.assetsFolder": {
           "type": "string",
           "default": "",

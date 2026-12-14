@@ -5,6 +5,16 @@ version is on its [GitHub release](https://github.com/tahameg/md-blocks/releases
 
 ## Unreleased
 
+- Text is edited as rich text: bold, italic, code and links stay formatted while typing, with a
+  toolbar over a selection (bold, italic, strikethrough, code; also `Ctrl+B`, `Ctrl+I`). `Ctrl+Shift+R`
+  switches to the Markdown as written and back; the key is the `mdBlocks.rawModeShortcut` setting.
+  Table cells too. Text that rich editing would rewrite opens as Markdown.
+- Tables: only one cell is edited at a time, `Esc` leaves the edit, and starting to edit a block or
+  a cell ends the other edit. (A cell left unchanged used to keep its editor, and a later save could
+  write another cell's text.)
+
+## 0.1.6
+
 - Tables wider than the page get an **Expand** button (top right, on hover) that spreads them over
   the editor (as wide as they need, centred); **Collapse** brings them back. Remembered per table, not written into the file.
 - The page is wider by default (1200 px instead of 900). The ↔ button in the editor's title bar

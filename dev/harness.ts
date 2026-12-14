@@ -32,7 +32,8 @@ const send = (m: ToWebview) => window.postMessage(m, '*');
 // The assets folder (the extension keeps it in the workspace settings).
 let assets: string | null = localStorage.getItem('mdb-assets');
 // ?width=<px> (0 = full) tries other page widths.
-const settings = () => ({ pageWidth: Number(params.get('width') ?? (params.has('clean') ? 760 : 820)), assets });
+// ?raw=<shortcut> tries another raw-mode key.
+const settings = () => ({ pageWidth: Number(params.get('width') ?? (params.has('clean') ? 760 : 820)), rawShortcut: params.get('raw') ?? 'ctrl+shift+r', assets });
 const setAssets = (a: string) => {
   assets = a;
   localStorage.setItem('mdb-assets', a);

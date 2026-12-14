@@ -2,7 +2,8 @@
 import type { Block, BlockType } from '../src/shared/blocks';
 import type { DiagramKind } from '../src/shared/diagram';
 import { fold } from '../src/shared/util';
-import { caretRect, h } from './dom';
+import { h } from './dom';
+import type { Ed } from './editor';
 import { applySlash } from './edit';
 
 interface Item {
@@ -40,7 +41,7 @@ const ITEMS: Item[] = [
 
 let menu: HTMLElement | null = null;
 let blockId = '';
-let ta: HTMLTextAreaElement | null = null;
+let ed: Ed | null = null;
 let slashPos = 0;
 let shown: Item[] = [];
 let index = 0;
@@ -53,25 +54,26 @@ export function isOpen(): boolean {
 export function close(): void {
   menu?.remove();
   menu = null;
-  ta = null;
+  ed = null;
 }
 
 /** Called on every input in a block editor. */
-export function onInput(area: HTMLTextAreaElement, b: Block): void {
-  const caret = area.selectionStart;
+export function onInput(editor: Ed, b: Block): void {
   if (!menu) {
-    const before = area.value.slice(0, caret);
+    const before = editor.plainBefore();
+    const caret = before.length;
     if (before.endsWith('/') && (caret === 1 || /\s/.test(before[caret - 2] ?? ' ')) && b.type !== 'code' && b.type !== 'raw') {
-      open(area, b.id, caret - 1);
+      open(editor, b.id, caret - 1);
     }
     return;
   }
   update();
 }
 
-export function open(area: HTMLTextAreaElement, id: string, pos: number): void {
+/** Opens the menu for the "/" at `pos` (a position in the shown text). */
+export function open(editor: Ed, id: string, pos: number): void {
   close();
-  ta = area;
+  ed = editor;
   blockId = id;
   slashPos = pos;
   misses = 0;
@@ -82,10 +84,10 @@ export function open(area: HTMLTextAreaElement, id: string, pos: number): void {
 }
 
 function update(): void {
-  if (!menu || !ta) return;
-  const caret = ta.selectionStart;
-  if (caret <= slashPos || ta.value[slashPos] !== '/') return close();
-  const query = fold(ta.value.slice(slashPos + 1, caret));
+  if (!menu || !ed) return;
+  const before = ed.plainBefore();
+  if (before.length <= slashPos || before[slashPos] !== '/') return close();
+  const query = fold(before.slice(slashPos + 1));
   if (query.includes('\n') || query.length > 24) return close();
   const words = query.split(/\s+/).filter(Boolean);
   shown = ITEMS.filter((it) => {
@@ -101,7 +103,7 @@ function update(): void {
 }
 
 function draw(): void {
-  if (!menu || !ta) return;
+  if (!menu || !ed) return;
   menu.replaceChildren();
   menu.appendChild(h('div', 'slash-title')).textContent = shown.length ? 'Basic blocks' : 'No results';
   shown.forEach((it, i) => {
@@ -119,7 +121,7 @@ function draw(): void {
     row.addEventListener('click', () => choose(it));
     menu!.appendChild(row);
   });
-  const c = caretRect(ta, slashPos);
+  const c = ed.rectAt(slashPos);
   const mh = menu.offsetHeight;
   const below = c.top + c.height + 4;
   menu.style.left = `${Math.max(8, Math.min(c.left, window.innerWidth - menu.offsetWidth - 8))}px`;
@@ -128,8 +130,10 @@ function draw(): void {
 }
 
 function choose(it: Item): void {
-  if (!ta) return;
-  const text = ta.value.slice(0, slashPos) + ta.value.slice(ta.selectionStart);
+  if (!ed) return;
+  // The block's text without the "/query".
+  ed.removePlain(slashPos, ed.plainBefore().length);
+  const text = ed.text();
   const id = blockId;
   close();
   applySlash(id, it.type, text, it.diagram ? { diagram: it.diagram } : {});

@@ -36,7 +36,7 @@ export function renderAll(): void {
     const editing = S.editing === b.id && b.type !== 'table' && b.type !== 'divider' && b.type !== 'image' && b.type !== 'diagram';
     const attrs = S.attrs[b.id];
     const key = editing
-      ? `edit|${b.type}|${attrs?.color ?? ''}`
+      ? `edit|${b.type}|${attrs?.color ?? ''}|${S.rawEdit === b.id ? 'raw' : ''}`
       : b.type === 'diagram'
         ? `diagram|${attrs?.color ?? ''}|${diagramKey(b)}`
         : `${b.type}|${b.src}|${JSON.stringify(attrs ?? {})}|${nums.get(b.id) ?? ''}|${b.type === 'image' ? imageKey(b) : ''}`;
