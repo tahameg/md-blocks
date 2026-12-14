@@ -58,6 +58,10 @@ export async function run(): Promise<void> {
     const index = JSON.parse(readFileSync(path.join(store, 'index.json'), 'utf8')) as { files: Record<string, { path: string }> };
     ok('file registered by path', Object.values(index.files).some((e) => e.path === file));
 
+    const commands = await vscode.commands.getCommands(true);
+    ok('the page width command is registered', commands.includes('mdBlocks.pageWidth'));
+    ok('the page is 1200 px wide by default', vscode.workspace.getConfiguration('mdBlocks').get('pageWidth') === 1200);
+
     // An edit from outside (another editor, git…) reaches the view without errors.
     const edit = new vscode.WorkspaceEdit();
     edit.insert(uri, new vscode.Position(0, 0), '# Added outside\n\n');

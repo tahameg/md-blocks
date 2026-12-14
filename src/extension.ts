@@ -3,6 +3,7 @@ import menus from '../menus.json';
 import { Assets } from './assets';
 import { BlockEditorProvider, VIEW_TYPE } from './provider';
 import { MetaStore } from './store';
+import { choosePageWidth } from './pageWidth';
 import type { MenuContext } from './shared/protocol';
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -25,6 +26,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const target = uri ?? provider.activeUri();
       if (target) void vscode.commands.executeCommand('vscode.openWith', target, 'default');
     }),
+    vscode.commands.registerCommand('mdBlocks.pageWidth', () => choosePageWidth()),
     vscode.commands.registerCommand('mdBlocks.openAsBlocks', (uri?: vscode.Uri) => {
       const target = uri ?? vscode.window.activeTextEditor?.document.uri;
       if (target) void vscode.commands.executeCommand('vscode.openWith', target, VIEW_TYPE);

@@ -38,6 +38,12 @@
         "icon": "$(go-to-file)"
       },
       {
+        "command": "mdBlocks.pageWidth",
+        "title": "Page Width…",
+        "category": "MD Blocks",
+        "icon": "$(arrow-both)"
+      },
+      {
         "command": "mdBlocks.openAsBlocks",
         "title": "Open in MD Blocks",
         "category": "MD Blocks",
@@ -307,6 +313,11 @@
     ],
     "menus": {
       "editor/title": [
+        {
+          "command": "mdBlocks.pageWidth",
+          "when": "activeCustomEditorId == mdBlocks.editor",
+          "group": "navigation@1"
+        },
         {
           "command": "mdBlocks.openAsText",
           "when": "activeCustomEditorId == mdBlocks.editor",
@@ -615,6 +626,10 @@
       ],
       "commandPalette": [
         {
+          "command": "mdBlocks.pageWidth",
+          "when": "activeCustomEditorId == mdBlocks.editor"
+        },
+        {
           "command": "mdBlocks.menu.turn.paragraph",
           "when": "false"
         },
@@ -825,9 +840,9 @@
       "properties": {
         "mdBlocks.pageWidth": {
           "type": "number",
-          "default": 900,
+          "default": 1200,
           "minimum": 0,
-          "description": "Width of the page in pixels (0 = the full editor width)."
+          "description": "Width of the page in pixels (0 = the whole editor width). Also set with the page width button in the editor's title bar."
         },
         "mdBlocks.assetsFolder": {
           "type": "string",

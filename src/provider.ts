@@ -11,6 +11,7 @@ import { hash, minimalDiff } from './shared/util';
 import type { BlockAttrs, ImageSource, MenuContext, Settings, ToExtension, ToWebview, ViewState } from './shared/protocol';
 import { Assets } from './assets';
 import { MetaStore } from './store';
+import { DEFAULT_PAGE_WIDTH } from './pageWidth';
 
 export const VIEW_TYPE = 'mdBlocks.editor';
 
@@ -151,7 +152,7 @@ class Session {
 
   settings(): Settings {
     return {
-      pageWidth: vscode.workspace.getConfiguration('mdBlocks').get<number>('pageWidth', 900),
+      pageWidth: vscode.workspace.getConfiguration('mdBlocks').get<number>('pageWidth', DEFAULT_PAGE_WIDTH),
       assets: this.assets.label(this.document.uri),
     };
   }

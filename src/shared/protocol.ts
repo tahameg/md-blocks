@@ -15,6 +15,8 @@ export interface TableAttrs {
   rowHeights?: (number | null)[];
   /** Height of the table block's scroll area in px. */
   height?: number;
+  /** Spread over the whole editor width instead of the page width. */
+  wide?: boolean;
 }
 
 export interface ViewState {
