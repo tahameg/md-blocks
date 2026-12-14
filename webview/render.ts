@@ -48,7 +48,6 @@ export function renderAll(): void {
     }
     keep.add(b.id);
     els.push(entry.el);
-    entry.el.classList.toggle('selected', S.selected.has(b.id));
   }
   S.rebuild.clear();
   for (const [id, e] of cache) {
@@ -61,6 +60,7 @@ export function renderAll(): void {
     const at = list.children[i];
     if (at !== el) list.insertBefore(el, at ?? null);
   });
+  paintSelection();
   focusEditor();
   afterTableRender();
   afterDiagramRender();
@@ -70,6 +70,55 @@ onRender(renderAll);
 export function blockEl(id: string): HTMLElement | undefined {
   return cache.get(id)?.el;
 }
+
+// ---- the block selection: one slab over each run of selected blocks ----
+
+const slabs: HTMLElement[] = [];
+
+/** Shows S.selected: the blocks' class and a slab over each run of neighbouring selected blocks. */
+export function paintSelection(): void {
+  const runs: HTMLElement[][] = [];
+  let run: HTMLElement[] | null = null;
+  for (const b of S.blocks) {
+    const el = cache.get(b.id)?.el;
+    if (!el) continue;
+    const on = S.selected.has(b.id);
+    el.classList.toggle('selected', on);
+    if (!on) run = null;
+    else if (run) run.push(el);
+    else runs.push((run = [el]));
+  }
+  const page = root.getBoundingClientRect();
+  const listBox = list.getBoundingClientRect();
+  runs.forEach((r, i) => {
+    let slab = slabs[i];
+    if (!slab) {
+      slab = h('div', 'sel-slab');
+      slabs.push(slab);
+    }
+    if (slab.parentNode !== root) root.appendChild(slab);
+    const first = r[0]!.getBoundingClientRect();
+    const last = r[r.length - 1]!.getBoundingClientRect();
+    let left = listBox.left;
+    let right = listBox.right;
+    for (const el of r) {
+      const box = el.getBoundingClientRect();
+      left = Math.min(left, box.left);
+      right = Math.max(right, box.right);
+    }
+    const pad = 6;
+    Object.assign(slab.style, {
+      top: `${first.top - page.top - 2}px`,
+      height: `${last.bottom - first.top + 4}px`,
+      left: `${left - page.left - pad}px`,
+      width: `${right - left + pad * 2}px`,
+    });
+  });
+  for (const slab of slabs.slice(runs.length)) slab.remove();
+}
+new ResizeObserver(() => {
+  if (S.selected.size) paintSelection();
+}).observe(list);
 
 const PLACEHOLDER: Partial<Record<Block['type'], string>> = {
   paragraph: "Type '/' for commands",

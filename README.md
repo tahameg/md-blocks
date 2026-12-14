@@ -36,11 +36,15 @@ Some things make the page easier to read in MD Blocks but have no place in stand
 
 Click a block to edit it, or type `/` to open the block menu. Drag `⋮⋮` to move a block, and click `⋮⋮` or right-click the block for its menu (turn into, colour, duplicate, move, delete).
 
+To select whole blocks, drag from the empty space beside them (the page's margins): every block the drag reaches is selected and highlighted as one piece. A drag that starts in a block's text selects text; once it leaves the block it selects blocks instead. `Shift` or `Ctrl` while dragging adds to the selection. Copy (`Ctrl+C`), cut (`Ctrl+X`) and paste (`Ctrl+V`) then work on whole blocks: pasted in MD Blocks they come back as the same blocks (with their colours and table sizes), even while you are typing in a paragraph; pasted anywhere else they are their Markdown.
+
 ![Moving a block and giving it a colour](images/blocks.gif)
 
 | Action | Shortcut |
 | --- | --- |
 | Select the block | `Esc` |
+| Select blocks | Drag from the margin; `Shift+↑/↓`, `Shift`+click; `Ctrl+A` |
+| Copy, cut, paste blocks | `Ctrl+C`, `Ctrl+X`, `Ctrl+V` (as blocks in MD Blocks, as Markdown elsewhere) |
 | Bold, italic (or the toolbar over a selection) | `Ctrl+B`, `Ctrl+I` |
 | Edit as Markdown / back to rich text | `Ctrl+Shift+R` (setting `mdBlocks.rawModeShortcut`) |
 | Move between blocks | Arrow keys |

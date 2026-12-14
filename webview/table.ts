@@ -14,6 +14,7 @@ import { ctx, h, md } from './dom';
 import { Ed, canRich, createEditor, formatKey, rawShortcut, register } from './editor';
 import { matchesShortcut } from '../src/shared/shortcut';
 import { stopEdit } from './edit';
+import { paintSelection } from './render';
 import { selectOnly } from './ops';
 import { S, byId, commit, render, setAttrs } from './state';
 
@@ -235,7 +236,7 @@ function setSel(id: string, sel: Sel | null): void {
   if (wrap) paint(wrap);
   if (sel) {
     selectOnly(null);
-    for (const el of document.querySelectorAll('.block.selected')) el.classList.remove('selected');
+    paintSelection();
     const cell = wrap && cellEl(wrap, sel.r, sel.c);
     cell?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }

@@ -7,6 +7,7 @@ import { matchesShortcut } from '../src/shared/shortcut';
 import { blocksFromMarkdown, insertAfter, insertAt, makeBlock, moveBlocks, removeBlocks, selectOnly } from './ops';
 import { S, byId, commit, flushCommit, indexOf, nextOf, prevOf, render, typeChanged } from './state';
 import { addImages, imageFiles } from './image';
+import { readBlocks } from './clip';
 import * as slash from './slash';
 import { closeCellEdit, startCellEdit } from './table';
 
@@ -357,6 +358,24 @@ function backspaceAtStart(b: Block, val: string): boolean {
 function onPaste(e: ClipboardEvent, id: string, ed: Ed): void {
   const text = e.clipboardData?.getData('text/plain') ?? '';
   const b = byId(id);
+  // Blocks copied in MD Blocks come as blocks (in code and raw blocks: as their Markdown).
+  const copied = b && TEXTUAL.has(b.type) ? readBlocks(e.clipboardData) : null;
+  if (b && copied) {
+    e.preventDefault();
+    const empty = b.type === 'paragraph' && ed.text().trim() === '';
+    // An empty paragraph is replaced; a caret at the start of a text puts them above it, else below.
+    const at = indexOf(b.id) + (!empty && ed.atStart() ? 0 : 1);
+    setText(b, ed.text());
+    stopEdit();
+    insertAt(at, ...copied.blocks);
+    if (empty) removeBlocks([b.id]);
+    copied.apply();
+    commit();
+    S.selected = new Set(copied.blocks.map((x) => x.id));
+    S.anchor = copied.blocks[0]!.id;
+    render();
+    return;
+  }
   // An image (and no text): it goes in an image block below (or replaces an empty paragraph).
   const files = text ? [] : imageFiles(e.clipboardData);
   if (b && files.length && b.type !== 'code' && b.type !== 'raw') {

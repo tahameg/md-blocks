@@ -5,6 +5,14 @@ version is on its [GitHub release](https://github.com/tahameg/md-blocks/releases
 
 ## Unreleased
 
+- Block selection with the mouse: drag from the space beside the blocks to select whole blocks,
+  shown as one highlighted piece (no half-selected text). A drag that starts in a block's text
+  still selects text, and turns into a block selection once it leaves the block; a press in the
+  text followed by a drag now really selects text (it used to only place the caret).
+- Copied or cut blocks paste back as the same blocks in MD Blocks (also while typing in a
+  paragraph, and with their colours and table sizes); anywhere else they paste as Markdown. After
+  a cut, `Ctrl+V` puts the blocks back where they were.
+
 - Code and raw blocks keep their full height while edited (the editor shrank to one line and
   scrolled, so only one line showed).
 

@@ -9,7 +9,8 @@ import { Format, Inline, MarkKind, formatActive, normalizeInline, parseInline, p
 import { DEFAULT_RAW_SHORTCUT, Shortcut, formatShortcut, parseShortcut } from '../src/shared/shortcut';
 import { autosize, caretRect, h, onFirstLine, onLastLine } from './dom';
 
-export type Caret = number | 'start' | 'end' | { md: number; plain: number };
+/** Where the caret goes: an offset in the edit text, start / end, or { md, plain } (with `to`: a selection to there). */
+export type Caret = number | 'start' | 'end' | { md: number; plain: number; to?: { md: number; plain: number } };
 
 export interface Rect {
   top: number;
@@ -93,7 +94,8 @@ class RawEd implements Ed {
   setCaret(c: Caret): void {
     const len = this.el.value.length;
     const p = c === 'start' ? 0 : c === 'end' ? len : Math.min(typeof c === 'number' ? c : c.md, len);
-    this.el.setSelectionRange(p, p);
+    const to = typeof c === 'object' && c.to ? Math.min(c.to.md, len) : p;
+    this.el.setSelectionRange(Math.min(p, to), Math.max(p, to), to < p ? 'backward' : 'forward');
   }
   atStart(): boolean {
     return this.el.selectionStart === 0 && this.el.selectionEnd === 0;
@@ -317,6 +319,11 @@ class RichEd implements Ed {
     const [node, off] = this.pos(Math.min(p, total));
     const s = getSelection();
     if (!s) return;
+    if (typeof c === 'object' && c.to) {
+      const [tn, to] = this.pos(Math.min(c.to.plain, total));
+      s.setBaseAndExtent(node, off, tn, to);
+      return;
+    }
     const r = document.createRange();
     r.setStart(node, off);
     r.collapse(true);
