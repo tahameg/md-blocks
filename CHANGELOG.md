@@ -5,6 +5,11 @@ version is on its [GitHub release](https://github.com/tahameg/md-blocks/releases
 
 ## Unreleased
 
+- Code and raw blocks keep their full height while edited (the editor shrank to one line and
+  scrolled, so only one line showed).
+
+## 0.1.7
+
 - Text is edited as rich text: bold, italic, code and links stay formatted while typing, with a
   toolbar over a selection (bold, italic, strikethrough, code; also `Ctrl+B`, `Ctrl+I`). `Ctrl+Shift+R`
   switches to the Markdown as written and back; the key is the `mdBlocks.rawModeShortcut` setting.

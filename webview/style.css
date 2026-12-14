@@ -334,6 +334,8 @@ body.block-dragging .gutter {
 .t-raw .editor {
   white-space: pre;
   overflow-x: auto;
+  /* In a column body, flex: 1 sizes a textarea by its one row and ignores the height autosize sets. */
+  flex: none;
 }
 .t-code pre,
 .t-raw pre {
