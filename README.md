@@ -77,7 +77,10 @@ Click any cell, column title, or row number to work with a table. Right-clicking
 
 ## Settings
 
-`mdBlocks.pageWidth` sets the page width in pixels. The default is `900`, and `0` uses the full width.
+`mdBlocks.pageWidth` sets the page width in pixels. The default is `1200`, and `0` uses the full width.
+The ↔ button in the editor's title bar (or **MD Blocks: Page Width…**) picks Narrow, Medium, Wide,
+Full width or a custom width. A table wider than the page shows **Expand** at its top right on hover:
+it then spreads over the whole editor (remembered per table, not written into the file).
 
 `mdBlocks.assetsFolder` is the folder where added images are copied, relative to the workspace folder and inside it (it is saved in the workspace settings when you choose it). Adding images needs the file's folder to be open in VS Code.
 

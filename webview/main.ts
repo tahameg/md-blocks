@@ -21,10 +21,19 @@ import {
 import { blockEl, renderAll, root } from './render';
 import * as slash from './slash';
 import { S, byId, cancelPendingCommit, commit, flushCommit, indexOf, post, render, selectedIds, setAttrs } from './state';
-import { commitOpenCell, op as tableOp } from './table';
+import { commitOpenCell, op as tableOp, updateTableWidths } from './table';
 
 const app = document.getElementById('app')!;
 app.appendChild(root);
+
+/** The editor's usable width (inside #app's padding): how far a wide table block can spread. */
+function measureApp(): void {
+  const cs = getComputedStyle(app);
+  const w = app.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  document.documentElement.style.setProperty('--app-width', `${Math.max(0, Math.floor(w))}px`);
+  updateTableWidths();
+}
+new ResizeObserver(measureApp).observe(app);
 
 // ---- messages -------------------------------------------------------------------------------
 
@@ -79,6 +88,7 @@ function applySettings(s: Settings): void {
   setAssetsLabel(s.assets);
   S.pageWidth = s.pageWidth;
   document.documentElement.style.setProperty('--page-width', s.pageWidth > 0 ? `${s.pageWidth}px` : '100%');
+  measureApp();
 }
 
 let scrollTimer: ReturnType<typeof setTimeout> | undefined;

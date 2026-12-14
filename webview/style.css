@@ -1,7 +1,8 @@
 /* MD Blocks — Notion-like page in VS Code's own colours (--vscode-* follow the active theme). */
 
 :root {
-  --page-width: 900px;
+  --page-width: 1200px;
+  --app-width: 100%;
   --fg: var(--vscode-editor-foreground);
   --bg: var(--vscode-editor-background);
   --muted: var(--vscode-descriptionForeground);
@@ -632,6 +633,43 @@ body.block-dragging .gutter {
   outline: none;
   width: fit-content;
   max-width: 100%;
+}
+
+/* a table wider than the page can spread over the whole editor width (viewer only) */
+.block.t-table.wide {
+  --spread: max(100%, min(var(--app-width), var(--table-width, 100%)));
+  width: var(--spread);
+  max-width: none;
+  /* centred on the page (which is centred in the editor) */
+  margin-left: calc(50% - var(--spread) / 2);
+}
+.tbl-expand {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: -26px;
+  z-index: 6;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tbl-expand .codicon {
+  font-size: 14px;
+}
+.tbl-expand:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+.block:hover .tbl.too-wide > .tbl-expand {
+  display: inline-flex;
 }
 .tbl-scroll {
   overflow: auto;

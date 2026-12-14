@@ -17,7 +17,7 @@ export const S = {
   anchor: null as string | null,
   /** The block whose text is being edited. */
   editing: null as string | null,
-  pageWidth: 900,
+  pageWidth: 1200,
 };
 
 export const byId = (id: string | undefined | null): Block | undefined => (id ? S.blocks.find((b) => b.id === id) : undefined);

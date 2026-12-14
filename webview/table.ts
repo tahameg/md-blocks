@@ -35,6 +35,7 @@ function saveAttrs(id: string, t: TableAttrs): void {
   if (t.colWidths?.some((w) => w != null)) clean.colWidths = t.colWidths;
   if (t.rowHeights?.some((w) => w != null)) clean.rowHeights = t.rowHeights;
   if (t.height != null) clean.height = t.height;
+  if (t.wide) clean.wide = true;
   const rest = { ...(S.attrs[id] ?? {}) };
   delete rest.table;
   setAttrs(id, Object.keys(clean).length ? { ...rest, table: clean } : rest);
@@ -136,7 +137,11 @@ export function buildTable(b: Block, host: HTMLElement): void {
 
   scroll.appendChild(table);
   const vres = h('div', 'tbl-vresize', { title: 'Drag to change the height · double-click to reset' });
-  wrap.append(scroll, vres);
+  const expand = h('button', 'tbl-expand', { type: 'button', title: ta.wide ? 'Back to the page width' : 'Use the whole editor width' });
+  expand.innerHTML = ta.wide
+    ? '<span class="codicon codicon-screen-normal"></span>Collapse'
+    : '<span class="codicon codicon-screen-full"></span>Expand';
+  wrap.append(expand, scroll, vres);
   host.appendChild(wrap);
 
   bind(wrap, b.id);
@@ -180,6 +185,30 @@ function updateOverflow(wrap: HTMLElement): void {
   const scroll = wrap.querySelector<HTMLElement>('.tbl-scroll')!;
   const over = scroll.scrollHeight > scroll.clientHeight + 1;
   wrap.classList.toggle('overflowing', over || S.attrs[id]?.table?.height != null);
+  // Wider than the page, and the editor is wider than the page: the block offers to spread out
+  // (as wide as the table needs, at most the editor's width, centred).
+  const page = wrap.closest('.blocks') as HTMLElement | null;
+  const table = wrap.querySelector<HTMLElement>('table')!;
+  const tableW = table.offsetWidth + 1;
+  const appW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-width'));
+  const canSpread = !!page && appW > page.clientWidth + 1;
+  const tooWide = !!page && tableW > page.clientWidth;
+  wrap.classList.toggle('too-wide', canSpread && (tooWide || !!S.attrs[id]?.table?.wide));
+  (wrap.closest('.block') as HTMLElement | null)?.style.setProperty('--table-width', `${tableW}px`);
+}
+
+/** The page or the editor changed width: which tables fit is checked again. */
+export function updateTableWidths(): void {
+  for (const wrap of document.querySelectorAll<HTMLElement>('.tbl')) updateOverflow(wrap);
+}
+
+function toggleWide(id: string): void {
+  commitOpenCell();
+  const a = attrsOf(id);
+  a.wide = !a.wide || undefined;
+  saveAttrs(id, a);
+  focusAfterRender = id;
+  render();
 }
 
 function paint(wrap: HTMLElement): void {
@@ -355,6 +384,16 @@ function bind(wrap: HTMLElement, id: string): void {
     for (const el of hot) el.classList.add('hot');
   });
   wrap.addEventListener('mouseleave', cool);
+
+  const expand = wrap.querySelector<HTMLElement>('.tbl-expand')!;
+  expand.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  expand.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleWide(id);
+  });
 
   wrap.addEventListener('mousedown', (e) => {
     const t = e.target as HTMLElement;

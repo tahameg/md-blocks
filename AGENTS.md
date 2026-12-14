@@ -43,6 +43,10 @@ comments, docs and the extension's UI are English. Keep documents plain and shor
     position. `protocol.ts` — messages and `BlockAttrs` (viewer-only data).
 - `src/assets.ts` — the assets folder for images: per workspace folder, always inside it, kept in
   the `mdBlocks.assetsFolder` setting; copies never overwrite (`name-1.png`), one at a time.
+- `src/pageWidth.ts` — the page width (`mdBlocks.pageWidth`, default 1200): the title-bar quick pick.
+  A table wider than the page can spread over the editor (`TableAttrs.wide`; the webview measures
+  `#app` into `--app-width`; the block takes the table's width, at most that, centred on the page;
+  no button when the editor is no wider than the page).
 - `src/store.ts` — the local database: JSON files in VS Code's global storage
   (`index.json` + `files/<id>.json`). A file is found by path, then inode (moved outside VS Code),
   then content (block hashes). Anchors are saved on document save; attrs immediately.
@@ -73,6 +77,7 @@ npm run typecheck
 npm run test:vscode    # the extension in the installed VS Code, throw-away profile (a window opens briefly)
 npm run dev            # webview in a browser with a fake extension + fake menus: http://localhost:5178/dev/
                        #   ?clean&doc=demo.md = demo mode (no dev panel, visible pointer)
+                       #   ?doc=wide.md&width=760 = wide tables on a narrow page (width=0: full)
 npm run record-gifs    # README GIFs (images/*.gif) from the dev page in demo mode; needs `npm run dev` running
 npm run package        # md-blocks.vsix
 ```

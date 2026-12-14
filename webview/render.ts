@@ -100,6 +100,7 @@ function buildBlock(b: Block, editing: boolean, num: number | undefined): HTMLEl
   el.append(gutter, body);
 
   if (b.type === 'table') {
+    if (S.attrs[b.id]?.table?.wide) el.classList.add('wide');
     buildTable(b, body);
     return el;
   }
