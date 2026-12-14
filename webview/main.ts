@@ -3,7 +3,8 @@ import type { BlockType } from '../src/shared/blocks';
 import { blockText, setCodeLang, setTodoChecked, todoChecked } from '../src/shared/codec';
 import type { MenuContext, Settings, ToWebview } from '../src/shared/protocol';
 import { mapCaret, renderedPrefix } from './dom';
-import { EDITABLE, editorEl, startEdit, stopEdit } from './edit';
+import { EDITABLE, currentEd, startEdit, stopEdit } from './edit';
+import { canRich, setRawShortcut } from './editor';
 import { addImages, after, imageDone, imageFiles, imageUris, isExternalDrag, replaceImage, setAssetsLabel, wantsImage } from './image';
 import {
   blocksFromMarkdown,
@@ -60,14 +61,17 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
         S.editing = null;
       }
       renderAll();
-      const ta = editorEl();
+      const ed = currentEd();
       const b = byId(S.editing);
-      if (ta && b) {
+      if (ed && b) {
         const want = b.type === 'raw' ? b.src : blockText(b);
-        if (ta.value !== want) {
-          const p = Math.min(ta.selectionStart, want.length);
-          ta.value = want;
-          ta.setSelectionRange(p, p);
+        if (ed.text() !== want) {
+          const at = ed.caret();
+          if (ed.rich && !canRich(want)) {
+            // The new text can't be shown rich without changing it: the editor shows Markdown.
+            S.rebuild.add(b.id);
+            startEdit(b.id, at);
+          } else ed.setText(want, at);
         }
       }
       break;
@@ -86,6 +90,7 @@ window.addEventListener('message', (e: MessageEvent<ToWebview>) => {
 
 function applySettings(s: Settings): void {
   setAssetsLabel(s.assets);
+  setRawShortcut(s.rawShortcut);
   S.pageWidth = s.pageWidth;
   document.documentElement.style.setProperty('--page-width', s.pageWidth > 0 ? `${s.pageWidth}px` : '100%');
   measureApp();
@@ -120,7 +125,7 @@ app.addEventListener('mousedown', (e) => {
     }
     return;
   }
-  if (t.closest('.g-btn, input, textarea, button, .img-change, .tbl, .slash-menu')) return;
+  if (t.closest('.g-btn, input, textarea, .rich, button, .img-change, .tbl, .slash-menu')) return;
   const id = blockOf(t);
   if (!id) {
     // Below the last block: continue writing there.
@@ -161,10 +166,10 @@ app.addEventListener('mousedown', (e) => {
   }
   // Click → edit, with the caret where the click was.
   const view = blockEl(id)?.querySelector<HTMLElement>('.view');
-  let caret: number | 'end' = 'end';
+  let caret: { md: number; plain: number } | 'end' = 'end';
   if (view && view.contains(t)) {
     const prefix = renderedPrefix(view, e.clientX, e.clientY);
-    if (prefix != null) caret = mapCaret(b.type === 'raw' ? b.src : blockText(b), prefix);
+    if (prefix != null) caret = { md: mapCaret(b.type === 'raw' ? b.src : blockText(b), prefix), plain: prefix.length };
   }
   e.preventDefault();
   startEdit(id, caret);
@@ -198,8 +203,8 @@ app.addEventListener('click', (e) => {
     const p = makeBlock('paragraph', '/');
     insertAfter(b, p);
     startEdit(p.id, 'end');
-    const ta = editorEl();
-    if (ta) slash.open(ta, p.id, 0);
+    const ed = currentEd();
+    if (ed) slash.open(ed, p.id, 0);
     return;
   }
   if (t.classList.contains('handle')) {
@@ -229,7 +234,7 @@ app.addEventListener('change', (e) => {
 app.addEventListener('contextmenu', (e) => {
   // Right-click on a block that isn't selected: the menu is about that block.
   const t = e.target as HTMLElement;
-  if (t.closest('textarea, .tbl, .dg-canvas')) return;
+  if (t.closest('textarea, .rich, .tbl, .dg-canvas')) return;
   const id = blockOf(t);
   if (id && !S.selected.has(id)) {
     if (S.editing !== id) stopEdit();

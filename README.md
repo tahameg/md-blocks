@@ -10,7 +10,7 @@
 
 MD Blocks is a Notion-style block editor for Markdown files in VS Code (1.90+). While it is installed, every `.md` and `.markdown` file opens in it. Click **Open as Text** in the editor title bar to switch to the normal text editor, and click **Open in MD Blocks** to come back.
 
-For its main features, MD Blocks is WYSIWYG. Headings, lists, to-dos, quotes, code, tables, and images look the way the Markdown renders, and you edit them in place. While you type in a block, inline formatting (`**bold**`, `` `code` ``, links) shows as Markdown and renders again when you leave the block.
+For its main features, MD Blocks is WYSIWYG. Headings, lists, to-dos, quotes, code, tables, and images look the way the Markdown renders, and you edit them in place. Text is edited as rich text too: bold, italic, code and links stay formatted while you type. Select text for a small toolbar (bold, italic, strikethrough, code), or use `Ctrl+B` and `Ctrl+I`. Typed `*` and `_` stay plain characters. Press `Ctrl+Shift+R` to see and edit the block's Markdown as it is written (`**bold**`), and again to go back (each new edit starts as rich text); a line at the bottom of the editor shows which mode you are in. A text that rich editing would rewrite (for example a hard line break) opens as Markdown, so opening and leaving a block never changes the file.
 
 On top of that, the viewer adds a few extras for a better-looking page, such as block colours and table sizes. Only MD Blocks shows them, and they never go into the file. Undo, redo, save, and the unsaved marker are all VS Code's own.
 
@@ -34,13 +34,15 @@ Some things make the page easier to read in MD Blocks but have no place in stand
 
 ## Blocks
 
-Click a block to edit its Markdown, or type `/` to open the block menu. Drag `⋮⋮` to move a block, and click `⋮⋮` or right-click the block for its menu (turn into, colour, duplicate, move, delete).
+Click a block to edit it, or type `/` to open the block menu. Drag `⋮⋮` to move a block, and click `⋮⋮` or right-click the block for its menu (turn into, colour, duplicate, move, delete).
 
 ![Moving a block and giving it a colour](images/blocks.gif)
 
 | Action | Shortcut |
 | --- | --- |
 | Select the block | `Esc` |
+| Bold, italic (or the toolbar over a selection) | `Ctrl+B`, `Ctrl+I` |
+| Edit as Markdown / back to rich text | `Ctrl+Shift+R` (setting `mdBlocks.rawModeShortcut`) |
 | Move between blocks | Arrow keys |
 | Open the block menu | `/` |
 | Start-of-line shortcuts | `# `, `## `, `### `, `- `, `1. `, `[] `, `> `, ```` ``` ````, `---` |
@@ -81,6 +83,8 @@ Click any cell, column title, or row number to work with a table. Right-clicking
 The ↔ button in the editor's title bar (or **MD Blocks: Page Width…**) picks Narrow, Medium, Wide,
 Full width or a custom width. A table wider than the page shows **Expand** at its top right on hover:
 it then spreads over the whole editor (remembered per table, not written into the file).
+
+`mdBlocks.rawModeShortcut` is the key that switches the text being edited between rich text and Markdown (default `ctrl+shift+r`; e.g. `alt+m`, `cmd+shift+e`).
 
 `mdBlocks.assetsFolder` is the folder where added images are copied, relative to the workspace folder and inside it (it is saved in the workspace settings when you choose it). Adding images needs the file's folder to be open in VS Code.
 

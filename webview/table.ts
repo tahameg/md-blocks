@@ -10,7 +10,10 @@
 import type { Block } from '../src/shared/blocks';
 import type { TableAttrs } from '../src/shared/protocol';
 import { Align, TableModel, displayWidth, parseTable, tableToSrc } from '../src/shared/table';
-import { autosize, ctx, h, md } from './dom';
+import { ctx, h, md } from './dom';
+import { Ed, canRich, createEditor, formatKey, rawShortcut, register } from './editor';
+import { matchesShortcut } from '../src/shared/shortcut';
+import { stopEdit } from './edit';
 import { selectOnly } from './ops';
 import { S, byId, commit, render, setAttrs } from './state';
 
@@ -22,7 +25,9 @@ const ADD_W = 30;
 
 const sels = new Map<string, Sel>();
 const scrolls = new Map<string, { top: number; left: number }>();
-let editing: { id: string; r: number; c: number } | null = null;
+let editing: { id: string; r: number; c: number; ed: Ed } | null = null;
+/** The cell being edited shows Markdown (the raw-mode key); every cell edit starts rich. */
+let cellRaw = false;
 let focusAfterRender: string | null = null;
 let editAfterRender: { id: string; r: number; c: number; initial?: string } | null = null;
 
@@ -275,29 +280,48 @@ export function startCellEdit(id: string, where: 'first' | 'last'): void {
 
 function editCell(id: string, r: number, c: number, initial?: string): void {
   if (editing) finishEdit(true, undefined, false, false);
+  // One editor at a time: a block being edited stops.
+  if (S.editing) stopEdit();
   const wrap = tableEl(id);
   const m = model(id);
   const cell = wrap && cellEl(wrap, r, c);
   if (!wrap || !m || !cell) return;
-  editing = { id, r, c };
   setSel(id, { kind: 'cell', r, c });
-  const value = r < 0 ? m.header[c]! : m.rows[r]![c]!;
-  const ta = h('textarea', 'cell-editor', { rows: '1', spellcheck: 'true' });
-  ctx(ta, { webviewSection: 'text' });
-  ta.value = initial ?? value;
-  const a = m.align[c];
-  if (a) ta.style.textAlign = ALIGN_CSS[a]!;
   cell.classList.add('editing');
-  cell.replaceChildren(ta);
-  autosize(ta);
-  ta.focus({ preventScroll: true });
-  ta.setSelectionRange(ta.value.length, ta.value.length);
-  ta.addEventListener('input', () => {
-    autosize(ta);
+  cellRaw = false;
+  mountCellEditor(id, r, c, initial ?? (r < 0 ? m.header[c]! : m.rows[r]![c]!), m, wrap, cell);
+}
+
+/** Puts an editor (rich text, or Markdown after the raw-mode key) into a cell being edited. */
+function mountCellEditor(id: string, r: number, c: number, value: string, m: TableModel, wrap: HTMLElement, cell: HTMLElement): void {
+  const rich = !cellRaw && canRich(value);
+  const ed = register(createEditor(value, { cls: 'cell-editor', rich, mode: rich ? 'rich' : cellRaw ? 'raw' : 'forced' }));
+  editing = { id, r, c, ed };
+  ctx(ed.el, { webviewSection: 'text' });
+  const a = m.align[c];
+  if (a) ed.el.style.textAlign = ALIGN_CSS[a]!;
+  cell.replaceChildren(ed.el);
+  ed.refresh();
+  ed.focus();
+  ed.setCaret('end');
+  ed.el.addEventListener('input', () => {
+    ed.refresh();
     updateOverflow(wrap);
   });
-  ta.addEventListener('keydown', (e) => {
+  ed.el.addEventListener('paste', (e) => {
+    if (!ed.rich) return;
+    e.preventDefault();
     e.stopPropagation();
+    ed.insertText(e.clipboardData?.getData('text/plain') ?? '');
+  });
+  ed.el.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (matchesShortcut(rawShortcut(), e)) {
+      e.preventDefault();
+      cellRaw = !cellRaw;
+      return mountCellEditor(id, r, c, ed.text(), m, wrap, cell);
+    }
+    if (ed.rich && formatKey(e)) return;
     const rows = m.rows.length;
     const cols = m.header.length;
     if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
@@ -320,22 +344,26 @@ function editCell(id: string, r: number, c: number, initial?: string): void {
       finishEdit(false);
     }
   });
-  ta.addEventListener('blur', () => {
+  ed.el.addEventListener('blur', () => {
     setTimeout(() => {
-      if (editing && editing.id === id && editing.r === r && editing.c === c && document.activeElement !== ta) finishEdit(true, undefined, false, false);
+      if (editing?.ed === ed && document.activeElement !== ed.el) finishEdit(true, undefined, false, false);
     }, 0);
   });
+}
+
+/** Ends a cell edit (keeping its text), e.g. because a block starts being edited. */
+export function closeCellEdit(): void {
+  if (editing) finishEdit(true, undefined, false, false);
 }
 
 /** Writes a cell that is being edited into the block (before a save). */
 export function commitOpenCell(): boolean {
   if (!editing) return false;
-  const { id, r, c } = editing;
-  const ta = tableEl(id)?.querySelector<HTMLTextAreaElement>('textarea.cell-editor');
+  const { id, r, c, ed } = editing;
   const m = model(id);
   const b = byId(id);
-  if (!ta || !m || !b) return false;
-  const v = ta.value.replace(/\s+$/, '');
+  if (!m || !b || !ed.el.isConnected) return false;
+  const v = ed.text().replace(/\s+$/, '');
   if (r < 0) m.header[c] = v;
   else m.rows[r]![c] = v;
   const src = tableToSrc(m, b.src);
@@ -346,15 +374,16 @@ export function commitOpenCell(): boolean {
 
 function finishEdit(keep: boolean, move?: { r: number; c: number }, editNext = false, refocus = true): void {
   if (!editing) return;
-  const { id, r, c } = editing;
-  const wrap = tableEl(id);
-  const ta = wrap?.querySelector<HTMLTextAreaElement>('textarea.cell-editor');
+  const { id, r, c, ed } = editing;
   editing = null;
+  cellRaw = false;
+  // The table is drawn again even when no text changed: the cell's editor goes away.
+  S.rebuild.add(id);
   const m = model(id);
   if (!m) return;
   if (move) sels.set(id, { kind: 'cell', ...move });
-  if (keep && ta) {
-    const v = ta.value.replace(/\s+$/, '');
+  if (keep && ed.el.isConnected) {
+    const v = ed.text().replace(/\s+$/, '');
     if (r < 0) m.header[c] = v;
     else m.rows[r]![c] = v;
   }
@@ -397,7 +426,7 @@ function bind(wrap: HTMLElement, id: string): void {
 
   wrap.addEventListener('mousedown', (e) => {
     const t = e.target as HTMLElement;
-    if (t.closest('textarea')) return;
+    if (t.closest('textarea, .rich')) return;
     if (t.classList.contains('col-resizer')) return startColResize(e, wrap, id, Number((t.parentElement as HTMLElement).dataset.c));
     if (t.classList.contains('row-resizer')) return startRowResize(e, wrap, id, Number((t.parentElement as HTMLElement).dataset.r));
     if (t.classList.contains('tbl-vresize')) return startHeightResize(e, wrap, id);
@@ -405,9 +434,7 @@ function bind(wrap: HTMLElement, id: string): void {
     if (!sel) return;
     if (e.button === 0) e.preventDefault();
     if (editing && !(editing.id === id && editing.r === sel.r && editing.c === sel.c)) finishEdit(true, undefined, false, false);
-    if (S.editing) {
-      document.querySelector<HTMLTextAreaElement>('textarea.editor')?.blur();
-    }
+    if (S.editing) stopEdit();
     (tableEl(id) ?? wrap).focus({ preventScroll: true });
     setSel(id, sel);
   });
@@ -432,7 +459,7 @@ function bind(wrap: HTMLElement, id: string): void {
       return save(id, null, a);
     }
     const cell = t.closest('td.cell, th.colhead') as HTMLElement | null;
-    if (cell && !t.closest('textarea')) editCell(id, Number(cell.dataset.r), Number(cell.dataset.c));
+    if (cell && !t.closest('textarea, .rich')) editCell(id, Number(cell.dataset.r), Number(cell.dataset.c));
   });
 
   wrap.addEventListener('click', (e) => {
@@ -448,11 +475,11 @@ function bind(wrap: HTMLElement, id: string): void {
   // Right-click selects what the native menu is about (the menu itself is VS Code's).
   wrap.addEventListener('contextmenu', (e) => {
     const sel = selFromTarget(e.target as HTMLElement);
-    if (sel && !(e.target as HTMLElement).closest('textarea')) setSel(id, sel);
+    if (sel && !(e.target as HTMLElement).closest('textarea, .rich')) setSel(id, sel);
   });
 
   wrap.addEventListener('keydown', (e) => {
-    if ((e.target as HTMLElement).closest('textarea')) return;
+    if ((e.target as HTMLElement).closest('textarea, .rich')) return;
     e.stopPropagation();
     onKey(e, id);
   });
@@ -466,14 +493,14 @@ function bind(wrap: HTMLElement, id: string): void {
   }, 0));
 
   wrap.addEventListener('copy', (e) => {
-    if ((e.target as HTMLElement).closest('textarea')) return;
+    if ((e.target as HTMLElement).closest('textarea, .rich')) return;
     const text = selectionTsv(id);
     if (text == null) return;
     e.preventDefault();
     e.clipboardData?.setData('text/plain', text);
   });
   wrap.addEventListener('cut', (e) => {
-    if ((e.target as HTMLElement).closest('textarea')) return;
+    if ((e.target as HTMLElement).closest('textarea, .rich')) return;
     const text = selectionTsv(id);
     if (text == null) return;
     e.preventDefault();
@@ -481,7 +508,7 @@ function bind(wrap: HTMLElement, id: string): void {
     clearSelection(id);
   });
   wrap.addEventListener('paste', (e) => {
-    if ((e.target as HTMLElement).closest('textarea')) return;
+    if ((e.target as HTMLElement).closest('textarea, .rich')) return;
     const text = e.clipboardData?.getData('text/plain');
     if (text == null) return;
     e.preventDefault();

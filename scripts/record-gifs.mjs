@@ -117,7 +117,7 @@ await scene('tables', async (page) => {
   await glide(page, page.locator('.fake-menu >> text=Insert column right'));
   await page.waitForTimeout(250);
   await page.locator('.fake-menu >> text=Insert column right').click();
-  await page.waitForSelector('textarea.cell-editor');
+  await page.waitForSelector('.cell-editor');
   await page.waitForTimeout(300);
   await type(page, 'Due');
   await page.keyboard.press('Enter');

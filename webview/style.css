@@ -177,19 +177,22 @@ body.block-dragging .gutter {
   margin: 0 0 0.4em;
 }
 
-.view a {
+.view a,
+.rich a {
   color: var(--vscode-textLink-foreground);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   cursor: text;
 }
 
-.view img {
+.view img,
+.rich img {
   max-width: 100%;
   border-radius: 4px;
 }
 
 .view code,
+.rich code,
 .cell-content code {
   font-family: var(--mono);
   font-size: 0.88em;
@@ -772,6 +775,9 @@ table.mdt {
 }
 .cell-editor {
   display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
   width: 100%;
   margin: 0;
   padding: 5px 8px;
@@ -989,4 +995,103 @@ table.mdt {
 .dg-tools .g-btn.disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+/* ---- rich text editing ---- */
+
+.rich {
+  outline: 0;
+  white-space: pre-wrap;
+}
+.rich.empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  opacity: 0.6;
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+/* kept as written: escapes look like text, inline HTML like code */
+.md-raw {
+  white-space: pre;
+}
+.md-html {
+  font-family: var(--mono);
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+/* the toolbar over a selection */
+.fmt-bar {
+  position: fixed;
+  z-index: 120;
+  display: none;
+  gap: 2px;
+  padding: 3px;
+  background: var(--vscode-editorWidget-background, var(--bg));
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
+}
+.fmt-bar.show {
+  display: flex;
+}
+.fmt-btn {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.fmt-btn:hover {
+  background: var(--hover);
+}
+.fmt-btn.on {
+  background: var(--sel-soft);
+  color: var(--accent);
+}
+.fmt-bold {
+  font-weight: 700;
+}
+.fmt-italic {
+  font-style: italic;
+  font-family: Georgia, serif;
+}
+.fmt-strikeThrough {
+  text-decoration: line-through;
+}
+.fmt-code {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+/* the line at the bottom while editing: which mode, and the key to switch */
+.edit-hint {
+  position: fixed;
+  right: 16px;
+  bottom: 12px;
+  z-index: 90;
+  display: none;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--vscode-editorWidget-background, var(--bg));
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  pointer-events: none;
+}
+.edit-hint.show {
+  display: block;
+}
+.edit-hint kbd {
+  font-family: var(--font);
+  font-size: 11px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
 }

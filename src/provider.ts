@@ -12,6 +12,7 @@ import type { BlockAttrs, ImageSource, MenuContext, Settings, ToExtension, ToWeb
 import { Assets } from './assets';
 import { MetaStore } from './store';
 import { DEFAULT_PAGE_WIDTH } from './pageWidth';
+import { DEFAULT_RAW_SHORTCUT } from './shared/shortcut';
 
 export const VIEW_TYPE = 'mdBlocks.editor';
 
@@ -153,6 +154,7 @@ class Session {
   settings(): Settings {
     return {
       pageWidth: vscode.workspace.getConfiguration('mdBlocks').get<number>('pageWidth', DEFAULT_PAGE_WIDTH),
+      rawShortcut: vscode.workspace.getConfiguration('mdBlocks').get<string>('rawModeShortcut', DEFAULT_RAW_SHORTCUT),
       assets: this.assets.label(this.document.uri),
     };
   }

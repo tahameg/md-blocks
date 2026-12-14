@@ -25,6 +25,8 @@ export interface ViewState {
 
 export interface Settings {
   pageWidth: number;
+  /** The key that switches an edit between rich text and Markdown ("ctrl+shift+r"). */
+  rawShortcut: string;
   /** Where added images are copied, as shown to the user (null = not chosen yet). */
   assets: string | null;
 }

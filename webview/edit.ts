@@ -1,19 +1,21 @@
 /** Editing a block's text: the textarea, Notion-like keys, Markdown shortcuts. */
 import { Block, BlockType, LIST, TEXTUAL } from '../src/shared/blocks';
 import { NewBlockOptions, blockText, listNumber, newBlockSrc, setBlockText, setTodoChecked, todoChecked } from '../src/shared/codec';
-import { autosize, ctx, onFirstLine, onLastLine } from './dom';
+import { ctx } from './dom';
+import { Caret, Ed, canRich, createEditor, edOf, formatKey, joinText, plainLength, rawShortcut, register } from './editor';
+import { matchesShortcut } from '../src/shared/shortcut';
 import { blocksFromMarkdown, insertAfter, insertAt, makeBlock, moveBlocks, removeBlocks, selectOnly } from './ops';
 import { S, byId, commit, flushCommit, indexOf, nextOf, prevOf, render, typeChanged } from './state';
 import { addImages, imageFiles } from './image';
 import * as slash from './slash';
-import { startCellEdit } from './table';
+import { closeCellEdit, startCellEdit } from './table';
 
 export const EDITABLE = (t: BlockType) => TEXTUAL.has(t) || t === 'code' || t === 'raw';
 
-let pendingCaret: number | 'start' | 'end' | null = null;
+let pendingCaret: Caret | null = null;
 
-/** Start editing a block's text (caret: offset in the edit text, or start / end). */
-export function startEdit(id: string, caret: number | 'start' | 'end' = 'end'): void {
+/** Start editing a block's text (caret: offset in the edit text, { md, plain }, or start / end). */
+export function startEdit(id: string, caret: Caret = 'end'): void {
   const b = byId(id);
   if (!b) return;
   if (!EDITABLE(b.type)) {
@@ -23,6 +25,10 @@ export function startEdit(id: string, caret: number | 'start' | 'end' = 'end'): 
     return;
   }
   if (S.editing && S.editing !== id) flushCommit();
+  // Every edit starts as rich text: raw mode belongs to the block it was turned on in.
+  if (S.rawEdit !== id) S.rawEdit = null;
+  if (S.editing !== id) started = null;
+  closeCellEdit();
   S.selected.clear();
   S.editing = id;
   pendingCaret = caret;
@@ -34,53 +40,72 @@ export function stopEdit(): void {
   slash.close();
   flushCommit();
   S.editing = null;
+  S.rawEdit = null;
   render();
 }
 
-export function editorEl(): HTMLTextAreaElement | null {
-  return document.querySelector<HTMLTextAreaElement>(`.block[data-id="${S.editing}"] textarea.editor`);
+export function editorEl(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`.block[data-id="${S.editing}"] .editor`);
 }
+
+/** The editor of the block being edited. */
+export function currentEd(): Ed | null {
+  return edOf(editorEl());
+}
+
+const editText = (b: Block) => (b.type === 'raw' ? b.src : blockText(b));
 
 /** After a render: focus the editor and put the caret where it was asked for. */
 export function focusEditor(): void {
-  const ta = editorEl();
-  if (!ta) return;
-  if (document.activeElement !== ta) ta.focus({ preventScroll: true });
-  autosize(ta);
+  const ed = currentEd();
+  if (!ed) return;
+  ed.focus();
+  ed.refresh();
+  const b = byId(S.editing);
   if (pendingCaret !== null) {
-    const b = byId(S.editing);
-    const want = b ? (b.type === 'raw' ? b.src : blockText(b)) : ta.value;
-    if (ta.value !== want) ta.value = want;
-    autosize(ta);
-    const p = pendingCaret === 'start' ? 0 : pendingCaret === 'end' ? ta.value.length : Math.min(pendingCaret, ta.value.length);
-    ta.setSelectionRange(p, p);
+    const want = b ? editText(b) : ed.text();
+    if (ed.text() !== want) ed.setText(want);
+    ed.setCaret(pendingCaret);
     pendingCaret = null;
-    const r = ta.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > window.innerHeight) ta.scrollIntoView({ block: 'nearest' });
+    const r = ed.el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) ed.el.scrollIntoView({ block: 'nearest' });
   }
 }
 
-export function buildEditor(b: Block, placeholder: string): HTMLTextAreaElement {
-  const ta = document.createElement('textarea');
-  ta.className = 'editor';
-  ta.value = b.type === 'raw' ? b.src : blockText(b);
-  ta.rows = 1;
-  ta.placeholder = placeholder;
-  ta.spellcheck = b.type !== 'code' && b.type !== 'raw';
-  ctx(ta, { webviewSection: 'text' });
-  ta.addEventListener('input', () => onInput(b.id, ta));
-  ta.addEventListener('keydown', (e) => onKey(e, b.id, ta));
-  ta.addEventListener('paste', (e) => onPaste(e, b.id, ta));
-  ta.addEventListener('blur', () => {
+export function buildEditor(b: Block, placeholder: string): HTMLElement {
+  const text = editText(b);
+  const textual = TEXTUAL.has(b.type);
+  const raw = S.rawEdit === b.id;
+  const rich = textual && !raw && canRich(text);
+  const mode = !textual ? undefined : rich ? 'rich' : raw ? 'raw' : 'forced';
+  const ed = register(createEditor(text, { cls: 'editor', rich, mode, placeholder, spellcheck: b.type !== 'code' && b.type !== 'raw' }));
+  const el = ed.el;
+  ctx(el, { webviewSection: 'text' });
+  el.addEventListener('input', () => onInput(b.id, ed));
+  el.addEventListener('keydown', (e) => onKey(e, b.id, ed));
+  el.addEventListener('paste', (e) => onPaste(e, b.id, ed));
+  el.addEventListener('blur', () => {
     setTimeout(() => {
       if (S.editing === b.id && document.activeElement !== editorEl() && !slash.isOpen()) stopEdit();
     }, 0);
   });
-  return ta;
+  return el;
 }
 
+/** The raw-mode key: the block's editor switches between rich text and Markdown. */
+function toggleRaw(id: string, ed: Ed): void {
+  pendingCaret = ed.caret();
+  S.rawEdit = S.rawEdit === id ? null : id;
+  // Coming back to rich text that can't be shown rich: it stays Markdown (the hint says why).
+  render();
+}
+
+/** The edited block's source and text when its edit started: typing back to that text gives the source back. */
+let started: { id: string; type: string; src: string; text: string } | null = null;
+
 function setText(b: Block, text: string): void {
-  b.src = b.type === 'raw' ? text : setBlockText(b, text);
+  if (started?.id !== b.id || started.type !== b.type) started = { id: b.id, type: b.type, src: b.src, text: editText(b) };
+  b.src = text === started.text ? started.src : b.type === 'raw' ? text : setBlockText(b, text);
 }
 
 const SHORTCUTS: [RegExp, BlockType][] = [
@@ -94,21 +119,20 @@ const SHORTCUTS: [RegExp, BlockType][] = [
   [/^```$/, 'code'],
 ];
 
-function onInput(id: string, ta: HTMLTextAreaElement): void {
+function onInput(id: string, ed: Ed): void {
   const b = byId(id);
   if (!b) return;
-  if (b.type === 'paragraph' && shortcut(b, ta)) return;
-  setText(b, ta.value);
-  autosize(ta);
+  if (b.type === 'paragraph' && shortcut(b, ed)) return;
+  setText(b, ed.text());
+  ed.refresh();
   commit(true);
-  slash.onInput(ta, b);
+  slash.onInput(ed, b);
 }
 
 /** Markdown typed at the start of a paragraph turns it into that block ("# " → heading). */
-function shortcut(b: Block, ta: HTMLTextAreaElement): boolean {
-  const caret = ta.selectionStart;
-  const before = ta.value.slice(0, caret);
-  if (ta.value === '---') {
+function shortcut(b: Block, ed: Ed): boolean {
+  const before = ed.plainBefore();
+  if (ed.text() === '---') {
     b.type = 'divider';
     b.src = '---';
     typeChanged(b);
@@ -120,7 +144,7 @@ function shortcut(b: Block, ta: HTMLTextAreaElement): boolean {
   }
   for (const [re, type] of SHORTCUTS) {
     if (!re.test(before)) continue;
-    const rest = ta.value.slice(caret);
+    const rest = ed.split()[1];
     b.type = type;
     b.src = newBlockSrc(type, rest);
     typeChanged(b);
@@ -132,23 +156,28 @@ function shortcut(b: Block, ta: HTMLTextAreaElement): boolean {
   return false;
 }
 
-function onKey(e: KeyboardEvent, id: string, ta: HTMLTextAreaElement): void {
-  if (slash.isOpen() && slash.handleKey(e)) return;
+function onKey(e: KeyboardEvent, id: string, ed: Ed): void {
   const b = byId(id);
   if (!b) return;
-  const pos = ta.selectionStart;
-  const end = ta.selectionEnd;
-  const val = ta.value;
   const mod = e.ctrlKey || e.metaKey;
   const textual = TEXTUAL.has(b.type);
+  if (textual && matchesShortcut(rawShortcut(), e)) {
+    e.preventDefault();
+    e.stopPropagation();
+    slash.close();
+    return toggleRaw(id, ed);
+  }
+  if (ed.rich && formatKey(e)) return;
+  if (slash.isOpen() && slash.handleKey(e)) return;
 
   if ((e.altKey && !mod && !e.shiftKey) || (mod && e.shiftKey)) {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
+      const at = ed.caret();
       if (moveBlocks([id], e.key === 'ArrowUp' ? -1 : 1)) {
         commit();
         S.editing = null;
-        startEdit(id, pos);
+        startEdit(id, at);
       }
       return;
     }
@@ -171,44 +200,45 @@ function onKey(e: KeyboardEvent, id: string, ta: HTMLTextAreaElement): void {
         render();
         return;
       }
-      split(b, val, pos, end);
+      split(b, ed);
       return;
     case 'Backspace':
-      if (pos === 0 && end === 0 && backspaceAtStart(b, val)) e.preventDefault();
+      if (ed.atStart() && backspaceAtStart(b, ed.text())) e.preventDefault();
       return;
     case 'Delete':
-      if (pos === val.length && end === pos && textual) {
+      if (ed.atEnd() && textual) {
         const n = nextOf(b);
         if (n && TEXTUAL.has(n.type)) {
           e.preventDefault();
-          setText(b, val + blockText(n));
+          const val = ed.text();
+          setText(b, joinText(val, blockText(n)));
           removeBlocks([n.id]);
           commit();
           S.editing = null;
-          startEdit(b.id, pos);
+          startEdit(b.id, { md: val.length, plain: plainLength(val) });
         }
       }
       return;
     case 'ArrowUp':
-      if (!e.shiftKey && onFirstLine(ta)) {
+      if (!e.shiftKey && ed.firstLine()) {
         e.preventDefault();
         leave(b, -1);
       }
       return;
     case 'ArrowDown':
-      if (!e.shiftKey && onLastLine(ta)) {
+      if (!e.shiftKey && ed.lastLine()) {
         e.preventDefault();
         leave(b, 1);
       }
       return;
     case 'ArrowLeft':
-      if (!e.shiftKey && pos === 0 && end === 0 && prevOf(b)) {
+      if (!e.shiftKey && ed.atStart() && prevOf(b)) {
         e.preventDefault();
         leave(b, -1);
       }
       return;
     case 'ArrowRight':
-      if (!e.shiftKey && pos === val.length && end === pos && nextOf(b)) {
+      if (!e.shiftKey && ed.atEnd() && nextOf(b)) {
         e.preventDefault();
         leave(b, 1, 'start');
       }
@@ -221,10 +251,7 @@ function onKey(e: KeyboardEvent, id: string, ta: HTMLTextAreaElement): void {
       return;
     case 'Tab':
       e.preventDefault();
-      if (!textual) {
-        ta.setRangeText('  ', pos, end, 'end');
-        ta.dispatchEvent(new Event('input'));
-      }
+      if (!textual) ed.insertText('  ');
       return;
   }
 }
@@ -251,7 +278,8 @@ function leave(b: Block, dir: -1 | 1, caret?: 'start' | 'end'): void {
   }
 }
 
-function split(b: Block, val: string, pos: number, end: number): void {
+function split(b: Block, ed: Ed): void {
+  const val = ed.text();
   if (LIST.has(b.type) && val === '') {
     b.type = 'paragraph';
     b.src = '';
@@ -262,7 +290,7 @@ function split(b: Block, val: string, pos: number, end: number): void {
     return;
   }
   const nextType: BlockType = LIST.has(b.type) ? b.type : 'paragraph';
-  if (pos === 0 && end === 0 && val !== '') {
+  if (ed.atStart() && val !== '') {
     // Enter at the start pushes the block down (an empty one appears above).
     insertAt(indexOf(b.id), makeBlock(nextType, newBlockSrc(nextType, '', { like: b, number: listNumber(b) })));
     commit();
@@ -270,8 +298,9 @@ function split(b: Block, val: string, pos: number, end: number): void {
     startEdit(b.id, 'start');
     return;
   }
-  setText(b, val.slice(0, pos));
-  const nb = makeBlock(nextType, newBlockSrc(nextType, val.slice(end), { like: b, number: listNumber(b) + 1 }));
+  const [before, after] = ed.split();
+  setText(b, before);
+  const nb = makeBlock(nextType, newBlockSrc(nextType, after, { like: b, number: listNumber(b) + 1 }));
   insertAfter(b, nb);
   commit();
   startEdit(nb.id, 'start');
@@ -301,10 +330,10 @@ function backspaceAtStart(b: Block, val: string): boolean {
   if (!prev) return false;
   if (TEXTUAL.has(prev.type)) {
     const pt = blockText(prev);
-    setText(prev, pt + val);
+    setText(prev, joinText(pt, val));
     removeBlocks([b.id]);
     commit();
-    startEdit(prev.id, pt.length);
+    startEdit(prev.id, { md: pt.length, plain: plainLength(pt) });
     return true;
   }
   if (val === '') {
@@ -325,7 +354,7 @@ function backspaceAtStart(b: Block, val: string): boolean {
 }
 
 /** Pasting several blocks of Markdown makes several blocks. */
-function onPaste(e: ClipboardEvent, id: string, ta: HTMLTextAreaElement): void {
+function onPaste(e: ClipboardEvent, id: string, ed: Ed): void {
   const text = e.clipboardData?.getData('text/plain') ?? '';
   const b = byId(id);
   // An image (and no text): it goes in an image block below (or replaces an empty paragraph).
@@ -339,12 +368,17 @@ function onPaste(e: ClipboardEvent, id: string, ta: HTMLTextAreaElement): void {
     addImages(files.map((file) => ({ file })), undefined, at);
     return;
   }
-  if (!b || !TEXTUAL.has(b.type) || !text.includes('\n')) return;
+  const plain = () => {
+    // Rich text takes pasted content as plain text.
+    if (!ed.rich) return;
+    e.preventDefault();
+    ed.insertText(text);
+  };
+  if (!b || !TEXTUAL.has(b.type) || !text.includes('\n')) return plain();
   const blocks = blocksFromMarkdown(text);
-  if (blocks.length < 2) return;
+  if (blocks.length < 2) return plain();
   e.preventDefault();
-  const before = ta.value.slice(0, ta.selectionStart);
-  const after = ta.value.slice(ta.selectionEnd);
+  const [before, after] = ed.split();
   if (before === '' && after === '' && b.type === 'paragraph') {
     insertAfter(b, ...blocks);
     removeBlocks([b.id]);
