@@ -33,6 +33,25 @@ mdi.validateLink = () => true;
 
 type Token = ReturnType<typeof mdi.parseInline>[number];
 
+/**
+ * A line break shows as a line break (the view renders with `breaks`), and an empty line inside
+ * a block is written as a line holding only `<br>` (two newlines in a row would end the paragraph).
+ * Not on the first line: a block starting with `<br>` is an HTML block.
+ */
+export const EMPTY_LINE = '<br>';
+
+/** `<br>` alone on a line after the first: an empty line (the breaks around it are the line's). */
+export function isEmptyLine(tokens: { type: string; content: string }[], i: number): boolean {
+  const t = tokens[i];
+  const next = tokens[i + 1];
+  return !!t && t.type === 'html_inline' && t.content === EMPTY_LINE && tokens[i - 1]?.type === 'softbreak' && (!next || next.type === 'softbreak');
+}
+
+/** Two line breaks in a row get the empty line between them; so does a break at the very end. */
+function withEmptyLines(s: string): string {
+  return s.replace(/\n(?=\n)/g, `\n${EMPTY_LINE}`).replace(/([^\n])\n$/, `$1\n${EMPTY_LINE}`);
+}
+
 const attr = (tok: Token, name: string): string => String(tok.attrGet(name) ?? '');
 
 export function parseInline(text: string): Inline[] {
@@ -41,7 +60,11 @@ export function parseInline(text: string): Inline[] {
   const stack: Inline[][] = [root];
   const top = () => stack[stack.length - 1]!;
   const kinds: Record<string, MarkKind> = { strong: 'strong', em: 'em', s: 's' };
-  for (const tok of tokens as Token[]) {
+  const list = tokens as Token[];
+  for (let i = 0; i < list.length; i++) {
+    const tok = list[i]!;
+    // The breaks around an empty line already say it.
+    if (isEmptyLine(list, i)) continue;
     const kind = kinds[tok.tag === 'strong' ? 'strong' : tok.tag === 'em' ? 'em' : tok.tag === 's' ? 's' : ''];
     if (kind && tok.nesting === 1) {
       const node: Inline = { t: 'mark', k: kind, m: tok.markup, c: [] };
@@ -185,11 +208,11 @@ export function serializeInline(nodes: Inline[]): string {
   const model = normalizeInline(nodes);
   const plainMarks = defaultMarkers(model);
   for (const [m, level] of [[model, 0], [model, 1], [plainMarks, 0], [plainMarks, 1], [plainMarks, 2]] as const) {
-    const out = ser(m, level);
+    const out = withEmptyLines(ser(m, level));
     if (same(parseInline(out), model)) return out;
   }
   // Nothing reads back exactly (a mark Markdown can't express here): the closest, mildly escaped.
-  return ser(plainMarks, 1);
+  return withEmptyLines(ser(plainMarks, 1));
 }
 
 // ---- formatting a range (the toolbar) ---------------------------------------------------------

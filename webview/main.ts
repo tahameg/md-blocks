@@ -10,6 +10,7 @@ import {
   blocksFromMarkdown,
   duplicate,
   insertAfter,
+  insertAt,
   makeBlock,
   markdownOf,
   moveBefore,
@@ -21,8 +22,10 @@ import {
 } from './ops';
 import { blockEl, renderAll, root } from './render';
 import * as slash from './slash';
+import { pressOutside, pressText } from './selection';
+import { forgetBlocks, readBlocks, writeBlocks } from './clip';
 import { S, byId, cancelPendingCommit, commit, flushCommit, indexOf, post, render, selectedIds, setAttrs } from './state';
-import { commitOpenCell, op as tableOp, updateTableWidths } from './table';
+import { closeCellEdit, commitOpenCell, op as tableOp, updateTableWidths } from './table';
 
 const app = document.getElementById('app')!;
 app.appendChild(root);
@@ -125,24 +128,45 @@ app.addEventListener('mousedown', (e) => {
     }
     return;
   }
+  // In the text being edited: the browser selects text; leaving the block selects blocks.
+  if (e.button === 0 && !e.shiftKey && t.closest('textarea.editor, .editor.rich')) {
+    const id = blockOf(t);
+    if (id && S.editing === id) pressText(e, id);
+    return;
+  }
   if (t.closest('.g-btn, input, textarea, .rich, button, .img-change, .tbl, .slash-menu')) return;
-  const id = blockOf(t);
-  if (!id) {
-    // Below the last block: continue writing there.
-    if (e.button === 0 && (t === app || t.classList.contains('page') || t.classList.contains('blocks'))) {
+  // Outside the blocks (the margins, the gutter strip): a drag selects blocks.
+  const outside = t === app || t.classList.contains('page') || t.classList.contains('blocks') || t.classList.contains('gutter') || t.classList.contains('sel-slab');
+  if (outside) {
+    if (e.button !== 0) return;
+    const y = e.clientY;
+    pressOutside(e, () => {
       const last = S.blocks[S.blocks.length - 1];
       const lastEl = last && blockEl(last.id);
-      if (lastEl && e.clientY < lastEl.getBoundingClientRect().bottom) return;
-      e.preventDefault();
+      if (lastEl && y < lastEl.getBoundingClientRect().bottom) {
+        // A click beside the blocks: nothing selected, nothing edited (a cell, a table selection,
+        // an input lose the focus as they did before the press was kept from the page).
+        closeCellEdit();
+        (document.activeElement as HTMLElement | null)?.blur?.();
+        if (S.selected.size || S.editing) {
+          S.selected.clear();
+          stopEdit();
+          render();
+        }
+        return;
+      }
+      // Below the last block: continue writing there.
       if (last && last.type === 'paragraph' && last.src === '') startEdit(last.id, 'end');
       else {
         const p = makeBlock('paragraph', '');
         insertAfter(last, p);
         startEdit(p.id, 'start');
       }
-    }
+    });
     return;
   }
+  const id = blockOf(t);
+  if (!id) return;
   if (e.button !== 0) return;
   const b = byId(id)!;
   if (e.shiftKey && (S.selected.size || S.editing)) {
@@ -164,8 +188,13 @@ app.addEventListener('mousedown', (e) => {
     render();
     return;
   }
-  // Click → edit, with the caret where the click was.
+  // In the text: the browser selects; the release starts the edit with that caret or selection.
   const view = blockEl(id)?.querySelector<HTMLElement>('.view');
+  if (view && view.contains(t) && !t.closest('a')) {
+    pressText(e, id);
+    return;
+  }
+  // Click → edit, with the caret where the click was.
   let caret: { md: number; plain: number } | 'end' = 'end';
   if (view && view.contains(t)) {
     const prefix = renderedPrefix(view, e.clientX, e.clientY);
@@ -441,22 +470,60 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('copy', (e) => {
   if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl, .dg-canvas, [contenteditable]')) return;
   e.preventDefault();
-  e.clipboardData?.setData('text/plain', markdownOf(selectedIds()));
+  writeBlocks(e.clipboardData, selectedIds());
 });
+
+/** The last cut took the first blocks: a paste with nothing selected puts them back at the top. */
+let cutAtTop = false;
+// Any copy or cut (text too) first forgets the last one; a block copy then records itself.
+for (const kind of ['copy', 'cut'] as const)
+  document.addEventListener(
+    kind,
+    () => {
+      cutAtTop = false;
+      forgetBlocks();
+    },
+    true,
+  );
 
 document.addEventListener('cut', (e) => {
   if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl, .dg-canvas, [contenteditable]')) return;
   e.preventDefault();
   const ids = selectedIds();
-  e.clipboardData?.setData('text/plain', markdownOf(ids));
+  writeBlocks(e.clipboardData, ids);
+  const at = indexOf(ids[0]!);
   removeBlocks(ids);
   if (!S.blocks.length) S.blocks.push(makeBlock('paragraph', ''));
   commit();
+  // The block before the cut stays selected: Ctrl+V puts the blocks back where they were.
+  const prev = S.blocks[at - 1];
+  if (prev) selectOnly(prev.id);
+  else S.anchor = null;
+  cutAtTop = !prev;
   render();
 });
 
 document.addEventListener('paste', (e) => {
-  if (S.editing || !S.selected.size || (e.target as HTMLElement).closest?.('textarea, input, .tbl, .dg-canvas, [contenteditable]')) return;
+  if (S.editing || (e.target as HTMLElement).closest?.('textarea, input, .tbl, .dg-canvas, [contenteditable]')) return;
+  const copied = readBlocks(e.clipboardData);
+  if (copied) {
+    // Blocks copied in MD Blocks: below the selection; with none, where the first blocks were
+    // cut, else at the end.
+    e.preventDefault();
+    const ids = selectedIds();
+    const ref = byId(ids[ids.length - 1]);
+    if (ref) insertAfter(ref, ...copied.blocks);
+    else insertAt(cutAtTop ? 0 : S.blocks.length, ...copied.blocks);
+    cutAtTop = false;
+    copied.apply();
+    commit();
+    S.selected = new Set(copied.blocks.map((b) => b.id));
+    S.anchor = copied.blocks[0]!.id;
+    render();
+    blockEl(copied.blocks[0]!.id)?.scrollIntoView({ block: 'nearest' });
+    return;
+  }
+  if (!S.selected.size) return;
   const files = imageFiles(e.clipboardData);
   const text = e.clipboardData?.getData('text/plain');
   const ids = selectedIds();

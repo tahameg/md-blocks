@@ -10,7 +10,7 @@
 
 MD Blocks is a Notion-style block editor for Markdown files in VS Code (1.90+). While it is installed, every `.md` and `.markdown` file opens in it. Click **Open as Text** in the editor title bar to switch to the normal text editor, and click **Open in MD Blocks** to come back.
 
-For its main features, MD Blocks is WYSIWYG. Headings, lists, to-dos, quotes, code, tables, and images look the way the Markdown renders, and you edit them in place. Text is edited as rich text too: bold, italic, code and links stay formatted while you type. Select text for a small toolbar (bold, italic, strikethrough, code), or use `Ctrl+B` and `Ctrl+I`. Typed `*` and `_` stay plain characters. Press `Ctrl+Shift+R` to see and edit the block's Markdown as it is written (`**bold**`), and again to go back (each new edit starts as rich text); a line at the bottom of the editor shows which mode you are in. A text that rich editing would rewrite (for example a hard line break) opens as Markdown, so opening and leaving a block never changes the file.
+For its main features, MD Blocks is WYSIWYG. Headings, lists, to-dos, quotes, code, tables, and images look the way the Markdown renders, and you edit them in place. Text is edited as rich text too: bold, italic, code and links stay formatted while you type. Select text for a small toolbar (bold, italic, strikethrough, code), or use `Ctrl+B` and `Ctrl+I`. Typed `*` and `_` stay plain characters. Press `Ctrl+Shift+R` to see and edit the block's Markdown as it is written (`**bold**`), and again to go back (each new edit starts as rich text); a line at the bottom of the editor shows which mode you are in. A text that rich editing would rewrite (for example a hard line break) opens as Markdown, so opening and leaving a block never changes the file. `Shift+Enter` starts a new line in the same block, and a line break shows as one (as on GitHub comments; GitHub's file view and VS Code's preview join such lines). An empty line inside a block is written as a line holding only `<br>`, since two newlines in a row would end the paragraph.
 
 On top of that, the viewer adds a few extras for a better-looking page, such as block colours and table sizes. Only MD Blocks shows them, and they never go into the file. Undo, redo, save, and the unsaved marker are all VS Code's own.
 
@@ -36,11 +36,15 @@ Some things make the page easier to read in MD Blocks but have no place in stand
 
 Click a block to edit it, or type `/` to open the block menu. Drag `⋮⋮` to move a block, and click `⋮⋮` or right-click the block for its menu (turn into, colour, duplicate, move, delete).
 
+To select whole blocks, drag from the empty space beside them (the page's margins): every block the drag reaches is selected and highlighted as one piece. A drag that starts in a block's text selects text; once it leaves the block it selects blocks instead. `Shift` or `Ctrl` while dragging adds to the selection. Copy (`Ctrl+C`), cut (`Ctrl+X`) and paste (`Ctrl+V`) then work on whole blocks: pasted in MD Blocks they come back as the same blocks (with their colours and table sizes), even while you are typing in a paragraph; pasted anywhere else they are their Markdown.
+
 ![Moving a block and giving it a colour](images/blocks.gif)
 
 | Action | Shortcut |
 | --- | --- |
 | Select the block | `Esc` |
+| Select blocks | Drag from the margin; `Shift+↑/↓`, `Shift`+click; `Ctrl+A` |
+| Copy, cut, paste blocks | `Ctrl+C`, `Ctrl+X`, `Ctrl+V` (as blocks in MD Blocks, as Markdown elsewhere) |
 | Bold, italic (or the toolbar over a selection) | `Ctrl+B`, `Ctrl+I` |
 | Edit as Markdown / back to rich text | `Ctrl+Shift+R` (setting `mdBlocks.rawModeShortcut`) |
 | Move between blocks | Arrow keys |

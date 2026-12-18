@@ -41,7 +41,9 @@ comments, docs and the extension's UI are English. Keep documents plain and shor
     block; templates for `/diagram`, `/sequence`, ….
   - `inline.ts` — inline Markdown ⇄ a model for rich text editing; each mark keeps its marker, escapes,
     entities and inline HTML keep their source. A text is edited rich only if it round-trips exactly
-    (`richEditable`), so opening a block never changes it. `shortcut.ts` — key settings ("ctrl+shift+r").
+    (`richEditable`), so opening a block never changes it. Line breaks: views render with
+    `breaks` (a newline shows as one, as in the editor); an empty line inside a block is a line
+    holding only `<br>` (`EMPTY_LINE`, not on a block's first line: that would be an HTML block). `shortcut.ts` — key settings ("ctrl+shift+r").
   - `reconcile.ts` — stable block ids without ids in the file: anchors (type, hash, first line) +
     position. `protocol.ts` — messages and `BlockAttrs` (viewer-only data).
 - `src/assets.ts` — the assets folder for images: per workspace folder, always inside it, kept in
@@ -62,6 +64,12 @@ comments, docs and the extension's UI are English. Keep documents plain and shor
   `edit.ts` (textarea editing, Notion keys, Markdown shortcuts), `slash.ts` (the `/` menu),
   `table.ts` (Excel-like grid: row numbers, hover, select, edit, resize, TSV paste, menu actions),
   `ops.ts` (block operations), `main.ts` (messages, mouse, drag and drop, keyboard, menu dispatch),
+  `selection.ts` (block selection with the mouse: a drag from outside the blocks draws a band; a text
+  drag that leaves its block selects blocks; a press in a view lets the browser select and the release
+  starts the edit with that selection), `clip.ts` (copied blocks: `text/plain` Markdown plus our type
+  `application/x-md-blocks` with the blocks and their attrs; types are re-parsed on paste; the last
+  copy is also matched by its text for a paste without our type), the selection is drawn as one slab
+  per run of selected blocks (`paintSelection` in `render.ts`),
   `image.ts` (upload / link panel, paste and drop of images), `diagram.ts` (diagram blocks: a
   Visimer canvas over Mermaid plus a code tab; canvas Ctrl+Z goes to VS Code's undo),
   `style.css` (VS Code theme variables only).
@@ -127,5 +135,7 @@ tests → version → package → VS Code Marketplace → Open VSX → git tag +
   image file / folder dialogs, image drops (Shift) and Ctrl+V, diagram canvas gestures and Ctrl+Z.
 - After installing a new `.vsix` over the same version, reload the window (the old extension code
   keeps running; diagrams then say "reload the window").
-- Ideas not built yet: Tab / Shift+Tab nesting for list items, marquee selection of blocks, code
+- Not verified in a real VS Code window: whether our clipboard type survives VS Code's webview
+  copy / paste (the text match covers the same editor), and Ctrl+X / Ctrl+V with blocks selected.
+- Ideas not built yet: Tab / Shift+Tab nesting for list items, code
   syntax highlighting, Turkish UI strings.
