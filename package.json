@@ -2,7 +2,7 @@
   "name": "md-blocks",
   "displayName": "MD Blocks",
   "description": "A Notion-style block editor for Markdown files. The file stays standard Markdown; viewer-only details live in a local database.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "tahameg",
   "license": "MIT",
   "engines": {
